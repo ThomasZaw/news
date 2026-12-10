@@ -151,7 +151,8 @@ export function alertKind(a) {
   const p = a.key.split(":")[0];
   if (p === "h") return { cat: "system" };
   if (p === "q") return { cat: "quakes" };
-  if (p === "d") return { cat: "official" };
+  if (p === "d" || p === "tm") return { cat: "official" };
+  if (p === "cy") return { cat: "weather" };
   if (p === "ts") return { cat: "weather", city: "Yangon" };
   if (p === "w") return { cat: "weather", city: a.key.split(":")[2] };
   if (p === "st" || p === "sr") return { cat: "weather", city: a.city || null };
@@ -189,6 +190,16 @@ async function getJson(url, opt = {}) {
 
 const CITIES = [["Yangon", 16.87, 96.2], ["Mandalay", 21.97, 96.08], ["Naypyitaw", 19.75, 96.12], ["Hpa-An", 16.89, 97.63], ["Mawlamyine", 16.49, 97.63], ["Pathein", 16.78, 94.73], ["Bago", 17.34, 96.48], ["Taunggyi", 20.79, 97.04], ["Sittwe", 20.15, 92.9], ["Myitkyina", 25.38, 97.4], ["Monywa", 22.11, 95.14], ["Kawthaung", 9.98, 98.55]];
 
+// From data/outlook.json (made by the feed script): a tsunami threat that Myanmar's DMH declared for Myanmar's coast
+// (official), and a storm IMD is tracking within 800 km of Myanmar's coast (weather). Each is sent once.
+export function outlookAlerts(o, now = Date.now()) {
+  const out = [], m = o && o.tsunami && o.tsunami.myanmar, s = o && o.cyclone && o.cyclone.system;
+  if (m && m.threat && now - Date.parse(m.time) < 12 * 3600e3)
+    out.push({ key: "tm:" + m.time, title: "Tsunami threat for Myanmar: " + m.status, body: (m.comment ? m.comment + " " : "") + "Move away from the coast now. Follow DMH and local authorities.", click: SITE + "#safety" });
+  if (s && s.km <= 800 && o.cyclone.issued && now - Date.parse(o.cyclone.issued) < 30 * 3600e3)
+    out.push({ key: "cy:" + (s.name || s.cat) + ":" + s.cat, title: (s.name ? "Cyclone " + s.name : s.cat) + " near Myanmar", body: s.cat + ", about " + s.km + " km from " + s.near + ". Follow DMH warnings. Source: IMD.", click: SITE + "#safety" });
+  return out;
+}
 export function weatherAlerts(data, day) {
   const out = [];
   (Array.isArray(data) ? data : [data]).forEach((d, i) => {
@@ -267,10 +278,11 @@ async function nudge(env, live, now) {
 export async function run(env, now = Date.now()) {
   if (!env.VAPID_PRIVATE) return console.log("VAPID_PRIVATE is not set");
   await dueReminders(env, now);
-  const [q, n] = await Promise.allSettled([getQuakes(1, now), getJson(ORIGIN + "/data/live.json?t=" + now)]);
+  const [q, n, o] = await Promise.allSettled([getQuakes(1, now), getJson(ORIGIN + "/data/live.json?t=" + now), getJson(ORIGIN + "/data/outlook.json?t=" + now)]);
   const list = [];
   if (q.status === "fulfilled") list.push(...(await quakeAlerts(env, q.value.quakes, now)));
   else console.log(String(q.reason));
+  if (o.status === "fulfilled") list.unshift(...outlookAlerts(o.value, now));
   if (n.status === "fulfilled") list.push(...newsAlerts(n.value));
   else console.log(String(n.reason));
   if (n.status === "fulfilled") await nudge(env, n.value, now).catch((e) => console.log("nudge " + e));

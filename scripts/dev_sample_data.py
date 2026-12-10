@@ -138,6 +138,17 @@ def dmh():
         {"kind": "Heavy rainfall", "title": "Heavy rainfall warning", "body": "Heavy rain in Ayeyarwady Region.", "issued": old, "active": False, "url": "https://www.moezala.gov.mm/en/heavy-rainfall-warning"}]}
 
 
+def outlook():
+    """Today's real shape: a storm far away (near the Maldives), a low chance in the Bay of Bengal, no tsunami threat."""
+    iso = lambda t: t.isoformat(timespec="minutes")
+    return {"checked": iso(NOW), "cyclone": {"src": "IMD", "url": "https://rsmcnewdelhi.imd.gov.in/", "kind": "outlook", "issued": iso(NOW - timedelta(hours=3)), "ok": iso(NOW),
+                                            "bob": ["NIL", "NIL", "LOW", "LOW", "NIL", "NIL", "NIL"],
+                                            "system": {"title": "Severe Cyclonic Storm Kaani over West Equatorial Indian Ocean", "cat": "Severe Cyclonic Storm", "name": "Kaani",
+                                                       "lat": 1.5, "lon": 76.5, "km": 2613, "near": "Kawthaung", "bob": False}},
+            "tsunami": {"src": "INCOIS", "ok": iso(NOW), "events": [], "myanmar": {"status": "Threat Level 0", "comment": "No impact expected, no flooding, no currents.",
+                                                                                   "by": "DMH", "time": iso(NOW - timedelta(hours=20)), "threat": False}}}
+
+
 def risk():
     names = ["Rakhine", "Chin", "Kachin", "Sagaing", "Shan", "Kayah", "Kayin", "Mon", "Tanintharyi", "Ayeyarwady", "Yangon", "Bago", "Magway", "Mandalay"]
     out = {n: {"level": 0, "why": []} for n in names}
@@ -172,7 +183,7 @@ def version():
 
 
 FILES = {"markets.json": markets, "gpm.json": gpm, "version.json": version, "live.json": live, "weather.json": weather, "stations.json": stations, "quakes.json": quakes, "enso.json": enso,
-         "dmh.json": dmh, "risk.json": risk, "prices.json": prices, "hotspots.json": hotspots}
+         "dmh.json": dmh, "outlook.json": outlook, "risk.json": risk, "prices.json": prices, "hotspots.json": hotspots}
 
 if __name__ == "__main__":
     os.makedirs("data", exist_ok=True)

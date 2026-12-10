@@ -8,6 +8,7 @@ data/quakes.json
 data/quakes_extra.json
 data/enso.json
 data/dmh.json
+data/outlook.json
 data/risk.json
 data/prices.json
 data/hotspots.json
