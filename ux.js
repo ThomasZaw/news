@@ -163,7 +163,7 @@ function intro(){
 /* Old phones that still use the Zawgyi font show Burmese wrongly when the site's own font cannot load. */
 function zawgyiCheck(){
   try{var c=document.createElement('canvas').getContext('2d');c.font='20px sans-serif';var a=c.measureText('က').width,b=c.measureText('က္က').width;
-    var webfont=document.fonts&&document.fonts.check('16px "Noto Serif Myanmar"','က');
+    var webfont=document.fonts&&document.fonts.check('16px "Noto Sans Myanmar"','က');
     return a>0&&b>a*1.6&&!webfont}catch(e){return false}
 }
 
