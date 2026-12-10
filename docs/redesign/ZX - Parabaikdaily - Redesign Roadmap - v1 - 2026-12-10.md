@@ -22,7 +22,7 @@ Check command for every task unless stated: `python -m http.server 8080`, then o
 | [x] T11 | **PC/iPad layout.** 2 columns ≥ 768 px, left rail ≥ 1024 px (UIUX §9). | Clean at 768, 1024, 1280, 1440 px |
 | [x] T12 | **States.** Loading placeholders, error + retry, offline strip, empty, stale (UIUX §10). | Throttle to "Slow 3G" and go offline in DevTools: no blank or broken blocks |
 | [x] T13 | **Service worker.** Cache `parabaik-v3`, add new shell files (`img/*`, new fonts). Keep `/sw.js` path, scope and push handlers unchanged. | Existing subscription still receives a test push after update |
-| [ ] T14 | **Speed + accessibility pass.** Lighthouse mobile, keyboard-only run, screen-reader labels, image sizes/`width`/`height`, lazy-load below the fold. | LCP < 2.5 s, CLS < 0.1, INP < 200 ms; Accessibility ≥ 95 |
+| [x] T14 | **Speed + accessibility pass.** Lighthouse mobile, keyboard-only run, screen-reader labels, image sizes/`width`/`height`, lazy-load below the fold. | LCP < 2.5 s, CLS < 0.1, INP < 200 ms; Accessibility ≥ 95 |
 | [ ] T15 | **Launch.** ZX launch checklist (ZX-RULES §5), update About/Privacy if anything changed, show Thiha the diff summary, merge to `main` only after his "go". | Live site matches prototype; push alerts still arrive; CHANGELOG updated |
 
 ## Notes

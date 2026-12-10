@@ -680,3 +680,5 @@ dialog.p-sheet .sheet-b{padding:14px 16px 18px;overflow:auto}
 .p-wx .p-err{margin:16px;position:relative}
 .p-link{min-height:44px;padding:0 4px;border:0;background:none;color:var(--gold);font:inherit;font-weight:600;text-decoration:underline;cursor:pointer}
 .p-stale{color:var(--soft)}.p-wx .p-stale{position:relative;margin:0;padding:0 14px 6px}
+.p-wx .p-art{height:24rem}
+.p-wx{min-height:24rem}

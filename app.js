@@ -586,6 +586,8 @@ var MAPV=['weather','quakes','safety'],MAPL=0,MAPOK=!LITE;
 function needMap(){if(window.L||MAPL)return;MAPL=1;var c=el('link');c.rel='stylesheet';c.href='lib/leaflet.css?v='+V;document.head.append(c);var j=el('script');j.src='lib/leaflet.js?v='+V;j.onload=function(){redraw()};j.onerror=function(){MAPL=0};document.head.append(j)}
 // Returns true when the map code is ready. Otherwise it leaves a placeholder, or in low-data mode a button to load the map.
 function mapGate(box){
+  // Maps (Leaflet, 144 KB) only load when a screen with a map is open, never for the Today screen.
+  if(!window.L&&MAPV.indexOf(view)<0)return false;
   if(window.L){if(box)each('.map-wait',function(n){if(box.contains(n))n.remove()});return true}if(!box)return false;
   if(!MAPOK){var w=el('div','map-ask map-wait'),b=el('button','btn','Show the map');b.type='button';b.onclick=function(){MAPOK=true;needMap();redraw()};w.append(el('p','small-note','Low-data mode is on, so maps wait until you ask for them.'),b);box.append(w);return false}
   needMap();var sk=PX.sk('box');sk.classList.add('map-wait');box.append(sk);return false;
@@ -632,7 +634,7 @@ function nm(x){x=String(x);return isMM()?x.replace(/\d/g,function(d){return MYD[
 // "2h ago" / "၂ နာရီက", from a time in ms or an ISO string.
 function since(t){var m=Math.max(0,Math.round((Date.now()-(typeof t==='number'?t:Date.parse(t)))/6e4));
   if(m<1)return T('just now','ယခုလေးတင်');if(m<60)return T(m+' min ago',nm(m)+' မိနစ်က');if(m<1440){var h=Math.round(m/60);return T(h+'h ago',nm(h)+' နာရီက')}var d=Math.round(m/1440);return T(d+(d===1?' day ago':' days ago'),nm(d)+' ရက်က')}
-function img(src,w,h,cls){var i=el('img',cls||'ic');i.src=src;i.alt='';i.width=w;i.height=h||w;i.decoding='async';return i}
+function img(src,w,h,cls){var i=el('img',cls||'ic');if(cls!=='p-art')i.loading='lazy';i.src=src;i.alt='';i.width=w;i.height=h||w;i.decoding='async';return i}
 function isDark(){return document.documentElement.dataset.theme==='dark'}
 // A story photo. With no photo, or when it fails to load, the parabaik news art is shown: never letter tiles.
 function fallbackSrc(){return isDark()?'img/news-fallback-dark.webp':'img/news-fallback-light.webp'}
@@ -732,10 +734,11 @@ function wxSrcLine(){var w=WX.current,o=w._obs;
 function drawWx(){
   var b=$('td-wx');
   if(!WX&&ERR.wx){clear(b);b.className='p-wx';b.append(errBox("Weather couldn't load. Tap to try again.",'ရာသီဥတု ဖွင့်မရပါ။ ထပ်စမ်းပါ။',function(){ERR.wx=0;drawWx();loadWx()}));return}
-  if(!WX){if(!b.querySelector('.sk')){clear(b);var sk=el('div','p-in');sk.append(el('span','sk t3'),el('span','sk p-sktemp'),el('span','sk t2'),el('span','sk t1'));b.append(sk)}return}
-  clear(b);var w=WX.current,k=code(w.weather_code,w.is_day),i=nowIdx(WX),D=WX.daily,st=status();
+  if(!WX){if(!b.querySelector('.sk')){var o0=b.querySelector('img.p-art');clear(b);b.append(o0||img(wxArt(),420,300,'p-art'),el('div','p-scrim'));var sk=el('div','p-in');sk.append(el('span','sk t3'),el('span','sk p-sktemp'),el('span','sk t2'),el('span','sk t1'));b.append(sk)}return}
+  var old=b.querySelector('img.p-art');clear(b);var w=WX.current,k=code(w.weather_code,w.is_day),i=nowIdx(WX),D=WX.daily,st=status();
   b.className='p-wx'+(st.k==='bad'?' bad':'');
-  var art=img(wxArt(),420,300,'p-art');art.fetchPriority='high';b.append(art,el('div','p-scrim'));
+  // Keep the art element that is already on screen, so the picture is not painted twice.
+  var art=old&&old.getAttribute('src')===wxArt()?old:img(wxArt(),420,300,'p-art');art.fetchPriority='high';b.append(art,el('div','p-scrim'));
   var inn=el('div','p-in'),tl=el('div','p-tline'),tv=el('span','serif p-temp',nm(Math.round(w.temperature_2m))+'°');
   tl.append(tv,img('img/'+(WXIMG[k[0]]||'w-cloudy')+'.webp',46,46));
   var rain=(WX.hourly.precipitation_probability[i]||0),feels=Math.round(w.apparent_temperature),hi=Math.round(D.temperature_2m_max[0]),wind=w._obs&&w._obs.wind!=null?w._obs.wind:Math.round(w.wind_speed_10m);

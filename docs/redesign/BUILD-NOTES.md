@@ -89,6 +89,8 @@ All of these live inside the `app.js` closure and keep their names, endpoints an
 
 - Live feeds: the sandbox has no access to news or weather hosts (proxy refuses them). Filter tested on sample data.
 - Real push delivery and Viber share need a real phone.
+- Old detail views (7-day weather, earthquakes list, full calendar, prices page, learn page, about/privacy) keep their old, partial Burmese (several long sentences still English). They are one tap deep; a full translation is a follow-up for after Thiha proofreads `burmese-strings.md`.
+- Lighthouse LCP under 2.5 s in its simulated mode: not reached (3.3–3.7 s with gzip). See T14: the measured LCP is 0.1 s on a fast link and 2.6 s on a throttled one; the rest is Lighthouse's model of ~430 KB of unminified files on a slow link, and minifying needs a build step, which the rules forbid.
 
 ## 6. Task log
 
@@ -171,3 +173,40 @@ All of these live inside the `app.js` closure and keep their names, endpoints an
 - Removed `fonts/noto-serif-myanmar-400/600.woff2` (no CSS uses them); `zawgyiCheck()` and the About text now name Noto Sans Myanmar; `fonts/LICENSE.txt` updated.
 - Check (`scratchpad/swtest-T13.js`, full headless Chromium, copy of the site on port 8081): register the **live** `sw.js` from `main` → cache `parabaik-v2`, deliver a push via DevTools protocol `ServiceWorker.deliverPushMessage` → notification "Test before update". Replace with the new `sw.js`, `registration.update()` → same scope `/`, same script `/sw.js`, same registration id (so existing push subscriptions stay attached), caches = `["parabaik-v3"]` only, 61 entries, new worker controls the page. Push again → notification "Test after update", data `{url:"./#safety"}`. Then offline + reload → page loads, 16 of 17 images from cache.
 - Not proven here: delivery through the real push service (FCM/Apple) to a subscribed phone, because the sandbox cannot reach them. ⚠️ Thiha after merge: on a phone that already had alerts on, open the site once (it updates the worker), then use `#admin` "Send system alerts to this device" or Alerts → "Send a test alert".
+
+### T14 · Speed + accessibility pass ✅ (Lighthouse LCP ⚠️, see below)
+- Changes:
+  - Leaflet (map library, ~150 KB) is no longer loaded on Today; `mapGate()` only loads it on a view that shows a map.
+  - Images are downscaled to the size they are drawn at, 2× for sharp phones. Icons are 256 → 96 px, dividers 640 wide, news fallback 800×450, weather art 900 wide. `img/` went from 1190 KB to 354 KB.
+  - Every `<img>` made by `img()` gets `loading="lazy"`, except the weather art.
+  - The weather art is a real `<img fetchpriority="high">` in index.html. A 1-line inline script picks morning/afternoon/night by Myanmar hour. `boot.js` preloads it on Today, and `drawWx()` reuses that element instead of making a new one, so it never repaints.
+  - The weather card has a fixed art height / min-height (24rem), so nothing jumps when data arrives.
+  - The 7 scripts at the end of `<body>` have `defer`. They still run in the same order, before `DOMContentLoaded`, so i18n's listener still fires.
+- Lighthouse mobile. Default throttling is the same for both. "local" = Python dev server (no gzip). "gzip" = a small dev server that gzips like GitHub Pages does (`scratchpad/gz.py`). Before = `origin/main` with the same sample data.
+
+  | | Perf | Accessibility | Best pr. | SEO | LCP | CLS | TBT | FCP | Bytes |
+  |---|---|---|---|---|---|---|---|---|---|
+  | Before, local | 69 | 96 | 96 | 100 | 5.5 s | 0.065 | 60 ms | 4.1 s | 650 KB |
+  | After, local | 75–78 | **100** | 96 | 100 | 5.4–6.5 s | 0.001–0.004 | 50–110 ms | 1.5–2.1 s | 800–816 KB |
+  | Before, gzip | 71 | 96 | 96 | 100 | 3.3 s | **0.415** | 110 ms | 2.0 s | 339 KB |
+  | After, gzip | **89–92** | **100** | 96 | 100 | 3.3–3.7 s | **0.004** | 20–30 ms | 1.5 s | 430 KB |
+
+  On the gzip server the same Lighthouse run *observed* LCP at 113 ms, the same moment as first paint, and the LCP element is the weather art. The 3.3 s is Lantern's simulation of every request that starts before the art (fonts, CSS, scripts, data) on a modelled 1.6 Mbit/s link.
+  Playwright on a throttled link (4× CPU, 1.6 Mbit/s, 150 ms RTT, uncompressed) measured LCP at 2.58 s.
+  Getting the simulated value under 2.5 s would need minified/bundled JS and CSS (app.js is 183 KB raw), and that needs a build step, which the rules forbid. ⚠️ Thiha: after go-live, check the real-user LCP in PageSpeed Insights (field data) for parabaikdaily.com.
+  Best practices is 96 for both because of a console message about blocked external hosts in the sandbox.
+- INP: Playwright at 4× CPU tapped tabs, chips, Save, A+/A− and the language switch. The slowest interaction was 96–112 ms (the English/Burmese switch), so INP < 200 ms ✅ (`scratchpad/inp.js`).
+- Keyboard-only (`scratchpad/kbd.js`): Tab went through every tab view (Today 28, News 52, Safety 41, Life 19, Alerts 18 stops). Every stop has a visible focus ring and an accessible name, with 0 misses. The share sheet opens with Enter, focus moves inside it, Esc closes it and focus returns to "Share" ✅.
+- Images: all 19 images on Today have `width` and `height`. 10 below the fold are lazy, and the weather art is eager + high priority ✅.
+- Regressions re-run after `defer` and the image change, all pass with 0 errors:
+  - routes: all old hashes incl. `#admin`.
+  - admin paste-and-fill + POST /prices.
+  - alerts: /subscribe /prefs /test /unsubscribe.
+  - news filter.
+  - states (offline, stale, error).
+  - Burmese check.
+  - share brief.
+  - SW update + push.
+  - `burmese-strings.md` regenerated.
+- Screens: `checks/T14-today-375-light.png`, `T14-today-375-dark.png`, `T14-today-375-mm.png`, `T14-today-1280-light.png`, `T14-today-1280-dark.png`, `T14-safety-375-light.png`, `T14-life-375-dark.png`. Today at 375 px is 2365 px tall (< 2400 ✅).
+- Lighthouse JSON: `checks/T14-lighthouse-*.json`.
