@@ -118,3 +118,8 @@ All of these live inside the `app.js` closure and keep their names, endpoints an
 - Save is a visible text button ("Save" / "Saved", 44 px) under each story; same `pd-saved` list as before.
 - `phTile()` (old letter tiles, used by the old feed lists still shown inside Prices) now returns the news fallback art. Check: 0 letter tiles on the page.
 - Check: chips switch in 28–78 ms (includes the Playwright click), counts mm 11, rg 1, wd 3, bz 5, sp 2, tc 2, all 21; 0 US local stories; 0 errors. Screens: `checks/T5-news-375-dark.png`, `T5-news-375-light.png`, `T5-news-myanmar-375-light.png`.
+
+### T6 · Safety tab ✅
+- `drawSafety()` builds summary (`statusBox(...,'p-sum')`), regions (`<details>` chips, open = reasons from `risk.json`), hazards (`row()`), guides (from the existing `DO` steps, same texts, Burmese when in Burmese mode). Emergency numbers are static HTML so they work with no data.
+- The old `renderSafety()` now only draws the lower part (conditions, danger map, fire hotspots) into `#sf-map`; its emergency-contacts and what-to-do blocks were removed because the new tab shows them above. "Danger map, all 14 regions" and the Fire hotspots / Air rows scroll to that part.
+- Check "all old safety content reachable within 1 tap": emergency numbers (on screen), what to do (1 tap opens a guide), conditions/air/river, danger map and region reasons (on screen), fire hotspots (on screen + row), earthquakes `#quakes`, weather `#weather`, El Niño `#enso` (1 tap each). 0 errors calm and warning day. Screens: `checks/T6-safety-375-dark.png` (full), `T6-safety-warning-375-light.png` (full), `T6-safety-warning-375-light-top.png`.

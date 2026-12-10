@@ -455,11 +455,7 @@ function riskMap(box){if(!window.MM_REG)return;if(!mapGate(RM?null:box))return;
     onEachFeature:function(f,ly){var r=RISK&&RISK.regions[f.properties.name],l=r?r.level:0,w=r&&r.why.length?'<ul>'+r.why.map(function(x){return '<li>'+x.replace(/</g,'&lt;')+'</li>'}).join('')+'</ul>':'<p>No warnings right now.</p>';ly.bindPopup('<b>'+f.properties.label+'</b><br><span style="color:'+col[l]+';font-weight:600">'+['Safe','Be aware','Danger'][l]+'</span>'+w)}}).addTo(RM)}
 function renderSafety(){
   var b=$('safety-box');if(!b)return;var keep=HM?HM.getContainer():null;clear(b);
-  var h=el('h2',null,'Safety');h.append(mm('span','ဘေးကင်းရေး'));b.append(h);
-  var s1=el('div','week'),ec=el('h3','sec','Emergency contacts');s1.append(ec);var g=el('div','tel');
-  [['Fire','191'],['Ambulance','192'],['Police','199']].forEach(function(r){var a=el('a');a.href='tel:'+r[1];a.append(el('b',null,r[0]),el('strong',null,r[1]));g.append(a)});s1.append(g);
-  var src=el('p','small-note','These national numbers may not work the same way on every network, so keep your local station number too. ');var q=el('a',null,'Source');q.href='https://naypyidaw.embassy.qa/en/myanmar/important-phones';q.target='_blank';q.rel='noopener';src.append(q);s1.append(src);b.append(s1);
-  var sd=el('div','week'),sdh=el('h3','sec','What to do');sdh.append(mm('span','ဘာလုပ်ရမလဲ'));sd.append(sdh,emergencySteps(),el('p','small-note','These steps are saved with the page, so they still open with no signal.'),pageShare('Emergency numbers and what to do, Myanmar','safety/'));b.append(sd);
+  var h=el('h2',null,'Danger map, fire hotspots, air and river');b.append(h);
   var s2=el('div','week'),ag=el('div','alerts');s2.append(el('h3','sec','Conditions in '+cn(city)));
   function row(n,sub,word,l){var d=el('div','al l'+l),t=el('div');t.append(el('div','al-n',n));t.firstChild.textContent=n;t.append(el('p',null,sub));d.append(el('i'),t,el('em',null,word));ag.append(d)}
   if(AQ){var v=AQ.current.us_aqi;row('Air quality','Index '+v+', fine dust (PM2.5) '+Math.round(AQ.current.pm2_5)+' µg/m³',aqiWord(v),v>150?2:v>100?1:0)}else row('Air quality','Loading','Checking',0);
@@ -755,7 +751,39 @@ function demoDmh(j){if(!DEMO)return j;var t=new Date(Date.now()+6.5*36e5-40*6e4)
 function demoRisk(j){if(!DEMO||!j)return j;j.regions.Yangon={level:2,why:['Official cyclone warning','Heavy rain forecast, 60 mm in a day']};j.regions.Ayeyarwady={level:2,why:['Flood risk in low-lying towns, from Friday']};j.regions.Bago={level:1,why:['Heavy rain forecast']};j.regions.Mon={level:1,why:['Strong wind on the coast']};['Kachin','Shan'].forEach(function(n){j.regions[n]={level:0,why:[]}});return j}
 function demoWx(){if(!DEMO||!WX)return;var c=WX.current;c.weather_code=65;c.temperature_2m=26;c.apparent_temperature=28;c.wind_speed_10m=45;c.wind_gusts_10m=80;c._obs=null;WX.hourly.precipitation_probability=WX.hourly.precipitation_probability.map(function(){return 90});WX.daily.precipitation_sum[0]=60}
 $('share-open').onclick=function(){PX.toast(T('The shareable picture arrives in a later step.','မကြာမီ ရရှိမည်'))};
-function drawSafety(){}
+// Safety tab: summary, regions, live hazards, emergency numbers (static in index.html) and what-to-do guides.
+// The old safety view (danger map, fire hotspot map, air and river) stays below as #sf-map.
+function ensoLine(){if(!ENSO||!ENSO.weeks||!ENSO.weeks.length)return null;var v=ENSO.weeks[ENSO.weeks.length-1].n34,a=Math.abs(v),
+  st=a>=2?T('Very strong','အလွန်ပြင်း'):a>=1.5?T('Strong','ပြင်း'):a>=1?T('Moderate','အသင့်အတင့်'):a>=.5?T('Weak','အားနည်း'):'';
+  if(v>=.5)return [T('El Niño · ','အယ်လ်နီညို · ')+(v>0?'+':'')+nm(v.toFixed(1))+'°C',st+T(' · hotter, drier months ahead',' · ပိုပူပြီး ပိုခြောက်သွေ့မည့် လများ')];
+  if(v<=-.5)return [T('La Niña · ','လာနီညာ · ')+nm(v.toFixed(1))+'°C',st+T(' · wetter months ahead',' · မိုးပိုများမည့် လများ')];
+  return [T('El Niño · neutral','အယ်လ်နီညို · ပုံမှန်'),T('No strong push either way','သိသာသော သက်ရောက်မှု မရှိ')]}
+var GUIDE=[[0,'r-quake'],[1,'r-flood'],[3,'r-fire'],[2,'r-cyclone']];
+function drawSafety(){
+  var st=status(),R=regions(),town=cn(city),sm=$('sf-sum');clear(sm);
+  var aw=R?R.filter(function(x){return x.l===1}).length:0,chk=RISK?T(' Checked '+since(RISK.updated)+'.',' '+since(RISK.updated)+' စစ်ဆေးထား။'):'';
+  if(st.k==='ok'||st.k==='aw'&&!st.n){var s2={k:st.k==='ok'?'ok':'aw',title:st.k==='ok'?T('No danger warnings for '+town,town+'အတွက် အန္တရာယ် သတိပေးချက် မရှိပါ'):st.title,
+    text:(st.k==='aw'?st.text+' ':'')+(aw?T(aw+(aw===1?' region is':' regions are')+' on "be aware".','ဒေသ '+nm(aw)+' ခု သတိထားရန်။'):T('No region is on alert.','သတိပေးထားသော ဒေသ မရှိပါ။'))+chk};sm.append(statusBox(s2,'p-sum'))}
+  else sm.append(statusBox(st,'p-sum'));
+  var rg=$('sf-reg');clear(rg);rg.className='p-reg';
+  if(!R){for(var k=0;k<4;k++)rg.append(el('span','sk t2'))}
+  else if(!R.length)rg.append(el('p','p-empty',T('No state or region has a warning right now.','သတိပေးထားသော ပြည်နယ်/တိုင်း မရှိပါ။')));
+  else R.forEach(function(x){var d=el('details',x.l>1?'dg':'aw'),su=el('summary',null,regName(x.n)+' · '+(x.l>1?T('Warning','သတိပေးချက်'):T('Be aware','သတိထားရန်')));var ul=el('ul');x.why.forEach(function(y){ul.append(el('li',null,y.replace(/^Reported: /,'')))});if(!x.why.length)ul.append(el('li',null,T('See the danger map below.','အောက်ရှိ မြေပုံကို ကြည့်ပါ။')));d.append(su,ul);rg.append(d)});
+  $('sf-mapbtn').onclick=function(){$('sf-map').scrollIntoView({block:'start'})};
+  var hz=$('sf-haz');clear(hz);
+  st.off.forEach(function(x){hz.append(row('#safety','img/'+(DMHIMG[x.kind]||'r-bell')+'.webp',x.title,T('DMH official warning · ','မိုးလေဝသ တရားဝင် · ')+since(Date.now()-dmhAge(x)),true))});
+  var q=lastQuake();
+  if(q)hz.append(row('#quakes','img/s-quake.webp',T('Earthquake · M ','ငလျင် · ')+nm(q.mag.toFixed(1)),q.where+' · '+since(q.time)+' · '+srcName(q)));
+  else hz.append(QK_T?row('#quakes','img/s-quake.webp',T('Earthquakes','ငလျင်'),T('No strong earthquakes in the last 3 days · USGS, EMSC','နောက်ဆုံး ၃ ရက် ပြင်းထန်သော ငလျင် မရှိ')):skRow());
+  hz.append(WX?row('#weather','img/s-cyclone.webp',T('Weather · 7 days','ရာသီဥတု · ၇ ရက်'),town+' · '+wxSrcLine()):skRow());
+  var hot=HS?HS.points.filter(function(p){return p[2]}).length:null,hr=row('#safety','img/s-fire.webp',T('Fire hotspots','မီးပွင့်ရာနေရာများ'),HS?T(hot+' heat detections in Myanmar · NASA FIRMS · '+HS.date,'မြန်မာတွင် '+nm(hot)+' နေရာ · NASA FIRMS'):T('Satellite map · NASA FIRMS','ဂြိုဟ်တုမြေပုံ · NASA FIRMS'));
+  hr.onclick=function(e){e.preventDefault();var h=$('hot-holder')||$('sf-map');h.scrollIntoView({block:'start'})};hz.append(hr);
+  if(AQ){var v=AQ.current.us_aqi,ar=row('#safety','img/s-air.webp',T('Air · ','လေထု · ')+aqiWord(v),T('Index '+v+' in '+town+' · Open-Meteo','ညွှန်းကိန်း '+nm(v)+' · Open-Meteo'),v>150);ar.onclick=function(e){e.preventDefault();$('sf-map').scrollIntoView({block:'start'})};hz.append(ar)}
+  var en=ensoLine();if(en)hz.append(row('#enso','img/s-elnino.webp',en[0],en[1]+' · NOAA'));
+  var g=$('sf-guides');if(!g.firstChild||g.dataset.l!==String(window.PD_LANG)){clear(g);g.dataset.l=String(window.PD_LANG);
+    GUIDE.forEach(function(z){var x=DO[z[0]],d=el('details'),su=el('summary'),ol=el('ol');su.append(img('img/'+z[1]+'.webp',32,32,'ic'),el('span',null,isMM()?x[1]:(x[0]==='Storm or cyclone'?'Cyclone':x[0])));x[2].forEach(function(r){var li=el('li',null,isMM()?r[1]:r[0]);if(isMM())li.lang='my';ol.append(li)});d.append(su,ol);g.append(d)})}
+  renderSafety();
+}
 function drawLife(){}
 function drawAlerts(){}
 function checkVersion(){get('data/version.json').then(function(j){var cur=document.documentElement.dataset.v;if(j.v&&cur!=='__V__'&&j.v!==cur&&store('pd-tried')!==j.v){store('pd-tried',j.v);location.reload()}}).catch(function(){})}

@@ -603,3 +603,13 @@ dialog.sheet.search{margin-top:9vh}
 .p-first{padding-top:6px}
 .p-empty{margin:18px 0;padding:18px;border:1px dashed var(--line);border-radius:14px;color:var(--soft);text-align:center}
 .ph-fb{display:block;width:100%;height:100%;object-fit:cover}
+/* T6 · Safety tab */
+.p-reg details{border-radius:12px;background:var(--card);border:1px solid var(--line)}
+.p-reg details[open]{grid-column:1/-1}
+.p-reg summary{display:flex;align-items:center;min-height:44px;padding:8px 12px;font-weight:600;font-size:.9em;line-height:1.35;cursor:pointer;list-style:none}
+.p-reg summary::-webkit-details-marker{display:none}
+.p-reg .aw{border-color:var(--aw-line)}.p-reg .aw summary{color:var(--hi)}.p-reg .dg{border-color:var(--dg-line)}.p-reg .dg summary{color:var(--red)}
+.p-reg ul{margin:0;padding:0 14px 12px 30px;font-size:.9em;color:var(--ink);line-height:1.5}
+.p-reg .p-empty{grid-column:1/-1;margin:0}
+.p-guides summary span{flex:1}
+#sf-map{scroll-margin-top:80px}
