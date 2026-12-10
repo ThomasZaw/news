@@ -113,7 +113,7 @@ function renderNotes(){
   var list=el('ul','nlist');
   b.append(h,alertBox,f,list,el('p','small-note',T('Reminders appear here. With phone alerts on, they also reach this device.','မှတ်စုများ ဤနေရာတွင် ပေါ်မည်။ ဖုန်းသတိပေးချက် ဖွင့်ထားလျှင် ဤစက်သို့လည်း ရောက်မည်။')));
   $('note-date').value=iso(pick);
-  f.addEventListener('submit',function(e){e.preventDefault();var t=$('note-text').value.trim();if(!t)return;var n=loadNotes();var r={id:String(Date.now()),text:t,date:$('note-date').value,time:$('note-time').value};n.push(r);store('pd-notes',n);syncReminder(r);renderNotes();renderDay()});
+  f.addEventListener('submit',function(e){e.preventDefault();var t=$('note-text').value.trim();if(!t)return;var n=loadNotes();var r={id:window.crypto&&crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random().toString(36).slice(2),text:t,date:$('note-date').value,time:$('note-time').value};n.push(r);store('pd-notes',n);syncReminder(r);renderNotes();renderDay()});
   drawNotes();
 }
 function due(n){var now=ygn(),y=new Date(Date.now()+6.5*36e5),t=String(y.getUTCHours()).padStart(2,'0')+':'+String(y.getUTCMinutes()).padStart(2,'0');return n.date<iso(now)||(n.date===iso(now)&&(!n.time||n.time<=t))}
@@ -122,7 +122,7 @@ function drawNotes(){
   var n=loadNotes().sort(function(x,y){return (x.date+x.time).localeCompare(y.date+y.time)}),c=0;
   if(!n.length)list.append(el('li',null,'No reminders yet.'));
   n.forEach(function(r){var d=due(r);if(d)c++;var li=el('li',d?'due':null),w=el('div'),x=el('button','btn','Done');x.type='button';w.append(el('strong',null,r.text),el('small',null,r.date+(r.time?' at '+r.time:'')));
-    x.setAttribute('aria-label','Mark done: '+r.text);x.onclick=function(){store('pd-notes',loadNotes().filter(function(q){return q.id!==r.id}));if(store('pd-push'))fetch(PUSH_API+'/reminder/delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:String(r.id)})}).catch(function(){});renderNotes();renderDay()};li.append(w,x);list.append(li)});
+    x.setAttribute('aria-label','Mark done: '+r.text);x.onclick=function(){store('pd-notes',loadNotes().filter(function(q){return q.id!==r.id}));if(store('pd-push'))pushSub().then(function(s){return post('/reminder/delete',{id:String(r.id),endpoint:s.endpoint})}).catch(function(){});renderNotes();renderDay()};li.append(w,x);list.append(li)});
   if(c)a.append(el('p','note-alert',c===1?'1 reminder is due now':c+' reminders are due now'));
   renderHome();
 }

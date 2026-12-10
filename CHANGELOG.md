@@ -2,6 +2,12 @@
 
 All changes to Parabaik Daily, newest first. Dates are Myanmar time.
 
+## 2026-12-10 · Security fixes (branch `claude/parabaik-daily-redesign-q8f5ib`, not live yet)
+- Reminders get random IDs, and the Worker only lets the phone that made a reminder replace or delete it (the delete call now sends the phone's push address).
+- The Worker only accepts push addresses from the browser push services (Google, Mozilla, Apple, Microsoft), so nobody can make it send requests to other sites. All 8 current subscribers use Apple or Google push.
+- `/health` shows only "running" unless the owner key is given.
+- The workflow pins `pillow==13.0.0` and `pypdf==7.3.1`.
+
 ## 2026-12-10 · Fix
 - The El Niño status stopped updating after the new-sources release: the new tsunami reader reused the function name `parse_status`. Renamed it `myanmar_status`.
 

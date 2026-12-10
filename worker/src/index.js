@@ -2,6 +2,11 @@
 // VAPID_PRIVATE is a Cloudflare secret. Never put its value in this repository.
 const SITE = "https://parabaikdaily.com/";
 const ORIGIN = "https://thomaszaw.github.io/news";
+// Push addresses must belong to a browser push service, so nobody can make this Worker send requests to other sites.
+const PUSH_HOSTS = ["fcm.googleapis.com", "push.services.mozilla.com", "push.apple.com", "notify.windows.com"];
+export function pushOK(u) {
+  try { const h = new URL(u).hostname, x = new URL(u); return x.protocol === "https:" && PUSH_HOSTS.some((p) => h === p || h.endsWith("." + p)); } catch (e) { return false; }
+}
 const ALLOWED = ["https://parabaikdaily.com", "https://thomaszaw.github.io"];
 const WEEK = 604800;
 
@@ -387,8 +392,11 @@ export default {
     if (request.method === "POST" && (path === "/prices" || path === "/donations") && (await lockedOut(env, ip))) return new Response("Too many wrong keys. Try again in an hour.", { status: 429, headers: cors });
     if (request.method === "POST" && path === "/reminder") {
       const b = await request.json().catch(() => null);
-      if (!b || !b.sub || !/^https:\/\//.test(b.sub.endpoint || "") || !b.sub.keys || !(b.at > Date.now()) || typeof b.text !== "string") return new Response("Invalid reminder", { status: 400, headers: cors });
-      const list = ((await env.SEEN.get("reminders", "json")) || []).filter((r) => r.id !== b.id);
+      if (!b || !b.sub || !pushOK(b.sub.endpoint) || !b.sub.keys || !(b.at > Date.now()) || typeof b.text !== "string") return new Response("Invalid reminder", { status: 400, headers: cors });
+      const all = (await env.SEEN.get("reminders", "json")) || [];
+      // A reminder can only be replaced by the phone that made it.
+      if (all.some((r) => r.id === String(b.id) && r.sub.endpoint !== b.sub.endpoint)) return new Response("Invalid reminder", { status: 400, headers: cors });
+      const list = all.filter((r) => r.id !== String(b.id));
       if (list.length >= 500) return new Response("Reminder list is full", { status: 429, headers: cors });
       list.push({ id: String(b.id).slice(0, 40), at: b.at, text: b.text.slice(0, 200), sub: { endpoint: b.sub.endpoint, keys: b.sub.keys } });
       await env.SEEN.put("reminders", JSON.stringify(list));
@@ -397,12 +405,14 @@ export default {
     if (request.method === "POST" && path === "/reminder/delete") {
       const b = await request.json().catch(() => null);
       const list = (await env.SEEN.get("reminders", "json")) || [];
-      if (b && list.some((r) => r.id === String(b.id))) await env.SEEN.put("reminders", JSON.stringify(list.filter((r) => r.id !== String(b.id))));
+      // Only the phone that made a reminder can delete it.
+      const mine = (r) => b && r.id === String(b.id) && r.sub.endpoint === b.endpoint;
+      if (list.some(mine)) await env.SEEN.put("reminders", JSON.stringify(list.filter((r) => !mine(r))));
       return new Response("Deleted", { headers: cors });
     }
     if (request.method === "POST" && (path === "/subscribe" || path === "/test")) {
       const sub = await request.json().catch(() => null);
-      if (!sub || !/^https:\/\//.test(sub.endpoint || "") || !sub.keys || !sub.keys.p256dh || !sub.keys.auth) return new Response("Invalid subscription", { status: 400, headers: cors });
+      if (!sub || !pushOK(sub.endpoint) || !sub.keys || !sub.keys.p256dh || !sub.keys.auth) return new Response("Invalid subscription", { status: 400, headers: cors });
       const key = await subKey(sub.endpoint);
       if (path === "/subscribe") {
         const old = (await env.SEEN.get(key, "json")) || {};
@@ -421,7 +431,7 @@ export default {
     }
     if (request.method === "POST" && path === "/prefs") {
       const b = await request.json().catch(() => null);
-      if (!b || !b.sub || !/^https:\/\//.test(b.sub.endpoint || "") || !b.sub.keys) return new Response("Invalid", { status: 400, headers: cors });
+      if (!b || !b.sub || !pushOK(b.sub.endpoint) || !b.sub.keys) return new Response("Invalid", { status: 400, headers: cors });
       const key = await subKey(b.sub.endpoint), old = (await env.SEEN.get(key, "json")) || {};
       const p = b.prefs || {}, prefs = {};
       for (const c of ["quakes", "weather", "official", "news"]) prefs[c] = p[c] !== false;
@@ -467,6 +477,7 @@ export default {
       if (b.testEmail) mail = await mailOwner(env, "Test email from Parabaik Daily", "Email alerts are working. Donation notes will arrive here.").catch((e) => "failed: " + e);
       return new Response(JSON.stringify({ mail, list: (await env.SEEN.get("donations", "json")) || [] }), { headers: { ...cors, "Content-Type": "application/json" } });
     }
+    if (path === "/health" && url.searchParams.get("key") !== env.ADMIN_KEY) return new Response(JSON.stringify({ running: true }), { headers: { ...cors, "Content-Type": "application/json" } });
     if (path === "/health") return new Response(JSON.stringify({ running: true, owner_key_set: !!env.ADMIN_KEY, github_token_set: !!env.GH_TOKEN, notifications_key_set: !!env.VAPID_PRIVATE, email_set: !!(env.MAIL && env.OWNER_EMAIL) }), { headers: { ...cors, "Content-Type": "application/json" } });
     if (request.method !== "GET" && request.method !== "HEAD") return new Response("Method not allowed", { status: 405, headers: cors });
     return secure(await fetch(ORIGIN + path + url.search, { method: request.method, headers: { "User-Agent": "ParabaikDaily/1.0" } }));
