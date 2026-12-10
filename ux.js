@@ -90,13 +90,8 @@ function storyMenu(i){
 function moreBtn(i,cls){var b=el('button','more-b'+(cls?' '+cls:''));b.type='button';b.setAttribute('aria-label',T('Save or share this story','ဤသတင်းကို သိမ်းရန် သို့မဟုတ် မျှဝေရန်'));b.append(svg(IC.more));b.onclick=function(e){e.preventDefault();e.stopPropagation();storyMenu(i)};return b}
 function shareBtn(d,label){var b=el('button','btn share-btn');b.type='button';b.append(svg(IC.share),label||T('Share','မျှဝေရန်'));b.onclick=function(){share(d)};return b}
 
-/* Cards lift into place as they scroll into view */
-var io=null;
-function rise(n){
-  if(RM||!window.IntersectionObserver){return n}
-  if(!io)io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})},{rootMargin:'0px 0px -6% 0px'});
-  n.classList.add('rise');io.observe(n);return n;
-}
+// No scroll-triggered fade-ins any more (PRD #16: they left blank gaps when scrolling fast). Kept as a no-op for old callers.
+function rise(n){return n}
 /* Numbers count up the first time they are shown */
 var counted={};
 function count(n,to,fmt,key){
