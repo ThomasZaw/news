@@ -2,10 +2,10 @@
 // low-data mode, loading shimmer, simple charts and the first-visit opening.
 window.PX=(function(){
 'use strict';
-var MM=window.PD_LANG==='mm',RM=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+var RM=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
 function el(t,c,x){var n=document.createElement(t);if(c)n.className=c;if(x!=null)n.textContent=x;return n}
 function store(k,v){try{if(v===undefined){return JSON.parse(localStorage.getItem(k))}localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}}
-function T(en,my){return MM&&my?my:en}
+function T(en,my){return window.PD_LANG==='mm'&&my?my:en}
 function svg(d,box){var s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('viewBox',box||'0 0 24 24');s.setAttribute('aria-hidden','true');s.innerHTML=d;return s}
 var IC={
  share:'<path d="M12 15V4M8 8l4-4 4 4M5 12v7h14v-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
