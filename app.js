@@ -807,7 +807,46 @@ function drawLife(){
   if(!E)lb.append(el('span','sk t3'),el('span','sk t2'));
   lb.append(row('#learn','img/l-birthday.webp',T('Your Burmese birthday','သင့် မြန်မာ မွေးနေ့'),T('Find your birth weekday and planet','မွေးနေ့ နံနှင့် ဂြိုဟ် ရှာရန်')));
 }
-function drawAlerts(){}
+// Alerts tab: three steps on top of the existing push code (pushSub, enablePush, disablePush, savePrefs, testPush).
+// Same localStorage keys (pd-push, pd-prefs) and the same Worker endpoints as before.
+var ALT_OTHER=false;
+function drawAlerts(){
+  var b=$('al-box');clear(b);var p=getPrefs(),st=pushState(),cities=p.cities||[],one=cities.length===1?cities[0]:null;
+  var msg=el('p','p-src');msg.setAttribute('role','status');
+  function save(np){if(pushState()!=='on'){store('pd-prefs',np);msg.textContent=T('Saved on this phone. Turn on alerts to start getting them.','ဤဖုန်းတွင် သိမ်းပြီး။ သတိပေးချက် ဖွင့်ပါ။');return}
+    msg.textContent=T('Saving','သိမ်းနေသည်');savePrefs(np).then(function(){msg.textContent=T('Saved.','သိမ်းပြီး။')}).catch(function(e){msg.textContent=e.message})}
+  if(st==='on'){var on=el('div','p-sum ok'),t=el('div');t.append(el('strong',null,T('Alerts are on for this phone','ဤဖုန်းတွင် သတိပေးချက် ဖွင့်ထားသည်')),el('span',null,T('Changes below save straight away.','ပြောင်းလဲမှုများ ချက်ချင်း သိမ်းသည်။')));on.append(t);b.append(on)}
+  var steps=el('div','p-steps');
+  // 1 · town
+  var s1=el('section','p-step'),tw=el('div','p-towns');s1.append(el('h3',null,T('Your town','သင့်မြို့')));
+  var main=['Yangon','Mandalay','Naypyitaw','Mawlamyine'],picked=one||(cities.length?'__many':'');
+  function tbtn(v,lab){var x=el('button',null,lab);x.type='button';x.setAttribute('aria-pressed',String(v===picked||(v===''&&!cities.length)));x.onclick=function(){var np=getPrefs();np.cities=v?[v]:[];ALT_OTHER=false;save(np);drawAlerts()};return x}
+  main.forEach(function(c){tw.append(tbtn(c,cn(c)))});tw.append(tbtn('',T('All of Myanmar','မြန်မာတစ်နိုင်ငံလုံး')));
+  var oth=el('button',null,one&&main.indexOf(one)<0?cn(one)+' ▾':T('Other town…','အခြားမြို့…'));oth.type='button';oth.setAttribute('aria-pressed',String(!!one&&main.indexOf(one)<0));oth.setAttribute('aria-expanded',String(ALT_OTHER));oth.onclick=function(){ALT_OTHER=!ALT_OTHER;drawAlerts()};tw.append(oth);s1.append(tw);
+  if(ALT_OTHER){var lb=el('label','p-sel'),sel=el('select');lb.append(el('span',null,T('Choose a town','မြို့ ရွေးပါ')),sel);sel.append(el('option',null,'—'));prefCities().forEach(function(c){var o=el('option',null,cn(c));o.value=c;if(c===one)o.selected=true;sel.append(o)});sel.onchange=function(){if(!sel.value||sel.value==='—')return;var np=getPrefs();np.cities=[sel.value];ALT_OTHER=false;save(np);drawAlerts()};s1.append(lb)}
+  s1.append(el('p','p-src',T('Weather alerts are for this town. Earthquakes and official warnings cover all of Myanmar.','ရာသီဥတု သတိပေးချက်များမှာ ဤမြို့အတွက်သာ။ ငလျင်နှင့် တရားဝင် သတိပေးချက်များမှာ တစ်နိုင်ငံလုံး။')));steps.append(s1);
+  // 2 · what
+  var s2=el('section','p-step');s2.append(el('h3',null,T('What to alert you about','ဘာအကြောင်း သတိပေးမလဲ')));
+  function sw(name,title,sub,checked,fn){var l=el('label','p-tg'),c=el('input'),tx=el('span');c.type='checkbox';c.name=name;c.checked=checked;tx.append(title,el('small',null,sub));l.append(tx,c,el('span','p-sw'));c.onchange=function(){var np=getPrefs();fn(np,c.checked);save(np)};return l}
+  s2.append(sw('quakes',T('Earthquakes','ငလျင်'),T('In or near Myanmar, magnitude 4 and above','မြန်မာနှင့် အနီး၊ ပြင်းအား ၄ နှင့်အထက်'),p.quakes!==false,function(np,v){np.quakes=v}),
+    sw('minMag',T('Strong earthquakes only','ပြင်းထန်သော ငလျင်သာ'),T('Magnitude 5 and above','ပြင်းအား ၅ နှင့်အထက်'),p.minMag===5,function(np,v){np.minMag=v?5:4}),
+    sw('official',T('Storms and floods','မုန်တိုင်းနှင့် ရေကြီး'),T('Official warnings from Myanmar\'s weather department','မိုးလေဝသဌာန၏ တရားဝင် သတိပေးချက်'),p.official!==false,function(np,v){np.official=v}),
+    sw('weather',T('Weather in your town','သင့်မြို့ ရာသီဥတု'),T('Heavy rain, strong wind and extreme heat','မိုးသည်း၊ လေပြင်း၊ အပူလွန်'),p.weather!==false,function(np,v){np.weather=v}),
+    sw('news',T('Breaking news','သတင်းထူး'),T('Major stories only, at most a few a day','အရေးကြီးသတင်းသာ၊ တစ်နေ့ အနည်းငယ်'),p.news!==false,function(np,v){np.news=v}));
+  steps.append(s2);
+  // 3 · quiet
+  var s3=el('section','p-step');s3.append(el('h3',null,T('Quiet at night','ညဘက် တိတ်ဆိတ်')),sw('quiet',T('10 pm to 6 am','ည ၁၀ နာရီ မှ မနက် ၆ နာရီ'),T('Official warnings and earthquakes of 5 and above still come through','တရားဝင် သတိပေးချက်နှင့် ပြင်းအား ၅ အထက် ငလျင်များ ဆက်ရောက်မည်'),!!p.quiet,function(np,v){np.quiet=v}));steps.append(s3);
+  b.append(steps);
+  var act=el('div','p-alact');
+  if(st==='off'){var en=el('button','p-pri',T('Turn on alerts','သတိပေးချက် ဖွင့်ရန်'));en.type='button';en.onclick=function(){en.disabled=true;msg.textContent=T('Asking your browser','ဘရောက်ဇာကို မေးနေသည်');enablePush().then(function(){return savePrefs(getPrefs())}).then(function(){drawAlerts();PX.toast(T('Alerts are on.','သတိပေးချက် ဖွင့်ပြီး'))}).catch(function(e){msg.textContent=e.message;en.disabled=false})};act.append(en)}
+  else if(st==='on'){var te=el('button','p-sec',T('Send a test alert','စမ်းသပ် သတိပေးချက် ပို့ရန်')),of=el('button','p-sec',T('Turn off','ပိတ်ရန်'));te.type=of.type='button';
+    te.onclick=function(){te.disabled=true;msg.textContent=T('Sending','ပို့နေသည်');testPush().then(function(){msg.textContent=T('Sent. It should arrive in a few seconds.','ပို့ပြီး။ စက္ကန့်အနည်းငယ်အတွင်း ရောက်မည်။')}).catch(function(e){msg.textContent=e.message}).then(function(){te.disabled=false})};
+    of.onclick=function(){of.disabled=true;disablePush().then(function(){drawAlerts();PX.toast(T('Alerts are off.','သတိပေးချက် ပိတ်ပြီး'))}).catch(function(){msg.textContent=T('Could not turn off. Try again.','ပိတ်၍ မရပါ။ ထပ်စမ်းပါ။');of.disabled=false})};act.append(te,of)}
+  else{var nt=el('div','p-sum aw'),tt=el('div');tt.append(el('strong',null,{blocked:T('Alerts are blocked','သတိပေးချက် ပိတ်ဆို့ထားသည်'),install:T('Add to Home Screen first','ပင်မစာမျက်နှာသို့ အရင်ထည့်ပါ'),unsupported:T('This browser cannot get alerts','ဤဘရောက်ဇာ မရနိုင်ပါ')}[st]),
+      el('span',null,{blocked:T('Allow notifications for this site in your browser or phone settings, then come back.','ဆက်တင်တွင် ဤဆိုက်အတွက် အသိပေးချက် ခွင့်ပြုပါ။'),install:T('On iPhone and iPad: tap Share, then "Add to Home Screen", and open Parabaik from there.','iPhone/iPad တွင် Share ကိုနှိပ်ပြီး "Add to Home Screen" ကို ရွေးပါ။'),unsupported:T('Try Chrome, Edge, Firefox or Safari on a recent phone.','Chrome, Edge, Firefox သို့မဟုတ် Safari ကို သုံးပါ။')}[st]));nt.append(tt);act.append(nt)}
+  act.append(msg);b.append(act);
+  if(st!=='install')b.append(el('p','p-ios',T('On iPhone: tap Share, then "Add to Home Screen" first. Alerts work from the home-screen icon.','iPhone တွင် Share ကိုနှိပ်ပြီး "Add to Home Screen" ကို အရင်ရွေးပါ။ ပင်မမျက်နှာပြင် အိုင်ကွန်မှ သတိပေးချက် ရနိုင်သည်။')));
+}
 function checkVersion(){get('data/version.json').then(function(j){var cur=document.documentElement.dataset.v;if(j.v&&cur!=='__V__'&&j.v!==cur&&store('pd-tried')!==j.v){store('pd-tried',j.v);location.reload()}}).catch(function(){})}
 function pullMarkets(){return get('data/markets.json').then(function(j){MK=j;if(view==='news'&&key==='stocks')renderNews()}).catch(function(){})}
 function get(p){return fetch(p+'?t='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json()})}

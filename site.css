@@ -620,3 +620,11 @@ dialog.sheet.search{margin-top:9vh}
 .p-word{margin:10px 0 0;font-size:1.25em;line-height:1.45}.p-word strong{font-weight:700}.p-word .mm{color:var(--hi);font-size:.85em}
 .p-mean{margin:6px 0 0;line-height:1.5}
 #lf-learn .p-li{margin-top:8px;padding:14px 16px;border-radius:18px;background:var(--card);border:1px solid var(--line)}
+/* T8 · Alerts tab */
+#al-box>.p-sum{margin-bottom:4px}
+.p-alact{margin:14px 16px 0;display:flex;flex-wrap:wrap;gap:8px}.p-alact .p-pri{flex:1 1 100%}.p-alact .p-sec{flex:1}.p-alact .p-sum{margin:0;flex:1 1 100%}.p-alact .p-src{flex:1 1 100%;margin:4px 0 0}
+.p-alact button:disabled{opacity:.6}
+.p-sel{display:flex;align-items:center;gap:10px;margin-top:10px;font-weight:600;font-size:.9em}
+.p-sel select{flex:1;min-height:44px;padding:0 10px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--ink);font:inherit}
+.p-step .p-src{margin-top:8px}
+.p-tg>.p-sw{flex:none}
