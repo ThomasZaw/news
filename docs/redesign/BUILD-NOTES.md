@@ -90,7 +90,7 @@ All of these live inside the `app.js` closure and keep their names, endpoints an
 - Live feeds: the sandbox has no access to news or weather hosts (proxy refuses them). Filter tested on sample data.
 - Real push delivery and Viber share need a real phone.
 - Old detail views (7-day weather, earthquakes list, full calendar, prices page, learn page, about/privacy) keep their old, partial Burmese (several long sentences still English). They are one tap deep; a full translation is a follow-up for after Thiha proofreads `burmese-strings.md`.
-- Lighthouse LCP under 2.5 s in its simulated mode: not reached (3.3–3.7 s with gzip). See T14: the measured LCP is 0.1 s on a fast link and 2.6 s on a throttled one; the rest is Lighthouse's model of ~430 KB of unminified files on a slow link, and minifying needs a build step, which the rules forbid.
+- Lighthouse LCP under 2.5 s in its simulated mode: not reached (3.3–4.1 s with gzip). See T14: the measured LCP is 0.1 s on a fast link and 2.6 s on a throttled one; the rest is Lighthouse's model of ~430 KB of unminified files on a slow link, and minifying needs a build step, which the rules forbid.
 
 ## 6. Task log
 
@@ -171,7 +171,7 @@ All of these live inside the `app.js` closure and keep their names, endpoints an
 ### T13 · Service worker ✅ (real phone push ⚠️ Thiha)
 - Only line 3 of `sw.js` changed (full diff: `checks/T13-sw.diff`): cache name `parabaik-v3`; SHELL drops `noto-serif-myanmar-400.woff2` and adds `cormorant-600`, `noto-sans-myanmar-400/600/700` and the 43 `img/*.webp` files referenced by the code (15 kit images that nothing uses are not pre-cached). install/activate/fetch/push/notificationclick code is byte-for-byte the same. The old `activate` already deletes every cache that is not the current one, so `parabaik-v2` is removed on update.
 - Removed `fonts/noto-serif-myanmar-400/600.woff2` (no CSS uses them); `zawgyiCheck()` and the About text now name Noto Sans Myanmar; `fonts/LICENSE.txt` updated.
-- Check (`scratchpad/swtest-T13.js`, full headless Chromium, copy of the site on port 8081): register the **live** `sw.js` from `main` → cache `parabaik-v2`, deliver a push via DevTools protocol `ServiceWorker.deliverPushMessage` → notification "Test before update". Replace with the new `sw.js`, `registration.update()` → same scope `/`, same script `/sw.js`, same registration id (so existing push subscriptions stay attached), caches = `["parabaik-v3"]` only, 61 entries, new worker controls the page. Push again → notification "Test after update", data `{url:"./#safety"}`. Then offline + reload → page loads, 16 of 17 images from cache.
+- Check (`scratchpad/swtest-T13.js`, full headless Chromium, copy of the site on port 8081): register the **live** `sw.js` from `main` → cache `parabaik-v2`, deliver a push via DevTools protocol `ServiceWorker.deliverPushMessage` → notification "Test before update". Replace with the new `sw.js`, `registration.update()` → same scope `/`, same script `/sw.js`, same registration id (so existing push subscriptions stay attached), caches = `["parabaik-v3"]` only, 61 entries (62 after `lib/art.js` was added in T15; re-tested), new worker controls the page. Push again → notification "Test after update", data `{url:"./#safety"}`. Then offline + reload → page loads, 16 of 17 images from cache.
 - Not proven here: delivery through the real push service (FCM/Apple) to a subscribed phone, because the sandbox cannot reach them. ⚠️ Thiha after merge: on a phone that already had alerts on, open the site once (it updates the worker), then use `#admin` "Send system alerts to this device" or Alerts → "Send a test alert".
 
 ### T14 · Speed + accessibility pass ✅ (Lighthouse LCP ⚠️, see below)
@@ -189,7 +189,7 @@ All of these live inside the `app.js` closure and keep their names, endpoints an
   | Before, local | 69 | 96 | 96 | 100 | 5.5 s | 0.065 | 60 ms | 4.1 s | 650 KB |
   | After, local | 75–78 | **100** | 96 | 100 | 5.4–6.5 s | 0.001–0.004 | 50–110 ms | 1.5–2.1 s | 800–816 KB |
   | Before, gzip | 71 | 96 | 96 | 100 | 3.3 s | **0.415** | 110 ms | 2.0 s | 339 KB |
-  | After, gzip | **89–92** | **100** | 96 | 100 | 3.3–3.7 s | **0.004** | 20–30 ms | 1.5 s | 430 KB |
+  | After, gzip | **86–92** | **100** | 96 | 100 | 3.3–4.1 s | **0.004** | 20–30 ms | 1.5 s | 430 KB |
 
   On the gzip server the same Lighthouse run *observed* LCP at 113 ms, the same moment as first paint, and the LCP element is the weather art. The 3.3 s is Lantern's simulation of every request that starts before the art (fonts, CSS, scripts, data) on a modelled 1.6 Mbit/s link.
   Playwright on a throttled link (4× CPU, 1.6 Mbit/s, 150 ms RTT, uncompressed) measured LCP at 2.58 s.
@@ -210,3 +210,28 @@ All of these live inside the `app.js` closure and keep their names, endpoints an
   - `burmese-strings.md` regenerated.
 - Screens: `checks/T14-today-375-light.png`, `T14-today-375-dark.png`, `T14-today-375-mm.png`, `T14-today-1280-light.png`, `T14-today-1280-dark.png`, `T14-safety-375-light.png`, `T14-life-375-dark.png`. Today at 375 px is 2365 px tall (< 2400 ✅).
 - Lighthouse JSON: `checks/T14-lighthouse-*.json`.
+
+### T15 · Launch checklist (report only, nothing deployed)
+Found and fixed during the checklist:
+- **Content-Security-Policy.** The Worker serves parabaikdaily.com with `script-src 'self' https://static.cloudflareinsights.com` (no inline scripts). The small inline script T14 put after the weather picture would have been **blocked on the live site** (the local server sends no CSP, so no earlier test saw it). It is now `lib/art.js` (3 lines, also in the `sw.js` shell list). Check: a local server that sends the Worker's exact CSP header (`scratchpad/csp.py`), 9 views + share brief + Burmese mode → 0 CSP violations, art loads, app runs. The Worker and its CSP are unchanged.
+- **Contrast.** axe-core (WCAG 2.1 A/AA) on 7 views × light/dark × English/Burmese found the old risk list's "be aware" label `#9A7400` at 3.99:1 (light) / 3.84:1 (dark). Level colours now use tokens: `--gold` for be aware, `--red` for danger. Re-run: 0 violations on 28 pages.
+- **Warning strip.** It was an `<a role="alert">`. The alert role replaced the link role and left it with no accessible name (axe `link-name`, warning day only). Now `<div role="alert">` wraps a plain link. The look is unchanged. Re-run with `?demo=warning`: 0 violations on 12 pages (`checks/T15-warning-*.png`).
+- **Privacy page.** Added the new share brief ("made on your phone, nothing sent"), the donation note (what is sent and kept), how to delete alert data (Alerts → Turn off calls `/unsubscribe`, which deletes the KV record), and RainViewer/EOX in the services list (`checks/T15-privacy-375-light.png`).
+
+| Item | Result | Notes |
+|---|---|---|
+| Privacy policy | ✅ | `#privacy`: location, reminders, notifications, device settings, read aloud, visitor counts, news photos, share brief, donation note, deletion, services, no accounts. ⚠️ Thiha to read the wording; it is English only. |
+| Terms | ⚠️ needs Thiha | There is no Terms page. "Limits you should know" in About covers the safety disclaimer. Decide whether a short Terms page is needed. |
+| Cookie policy / banner | N/A | No cookies. Only `localStorage` for the user's own settings (essential). Cloudflare Web Analytics, if on, is cookieless. |
+| Consent text on forms, no pre-ticked boxes | ✅ | Donation note: every field optional, says "Shown only to the owner", no checkboxes. Alerts: the browser permission prompt asks only after the user taps "Turn on alerts". The alert-type switches (quakes, warnings on by default) are which alerts to receive after opting in, not consent boxes. |
+| Collect only needed data | ✅ | No account, no location upload (distance is worked out on the phone), alerts store only the push address + chosen types/town. |
+| Third-party scripts and what they collect | ✅ | No third-party scripts: Leaflet, the calendar library and fonts are self-hosted (`lib/`, `fonts/`). The CSP allows only `static.cloudflareinsights.com` as an outside script; it is not in the code, and Cloudflare adds it only if Web Analytics is turned on (cookieless). Data/image requests: Open-Meteo, USGS/EMSC/GEOFON/CENC via the Worker, NASA GIBS, EOX, RainViewer, wsrv.nl and news sites' photos (all listed on Privacy). ⚠️ Thiha: confirm whether Web Analytics is on. |
+| Way to request data deletion | ⚠️ needs Thiha | Alerts → Turn off deletes the push record. Local data: clear site data. **Donation notes** (kept on Cloudflare, last 200) have no self-serve delete and there is no contact address to ask. Add a contact (see below). |
+| No dark patterns | ✅ | Donate is a quiet footer link, no nags, no countdowns, no confirm-shaming. Turning alerts off is one tap, the same size as turning them on. |
+| No hidden fees | ✅ | Free, no ads, no paid tier; donations are voluntary. |
+| No fake reviews / unsupported claims | ✅ | No reviews or testimonials. "Reported by N outlets" is counted by the feed script. About says alerts are estimates, not official warnings; official ones are labelled "DMH official warning". |
+| Alt text | ✅ | Every icon has a visible text label and `alt=""` (decorative); the weather picture is decorative; news photos are `alt=""` next to their headline. axe `image-alt`: 0. |
+| WCAG AA contrast, both themes | ✅ | axe 0 violations on 28 + 12 pages after the fix above; token pairs ≥ 4.9:1 (T1). |
+| Full keyboard use + visible focus | ✅ | T14 `kbd.js`: 158 focus stops on 5 tabs, all with a visible ring and a name; share sheet: Enter opens it, Esc closes it, focus returns. |
+| Business / contact details visible | ⚠️ needs Thiha | About says "made in Yangon and crafted by ZeonaX" and shows the KPay number. There is no email or contact form. Add a contact email (or Telegram/Facebook page) to About and Privacy. |
+| Fonts and images licensed | ✅ fonts / ⚠️ images | Fonts: SIL OFL 1.1 (`fonts/LICENSE.txt`). Leaflet BSD-2 and the calendar library have licence files in `lib/`. NASA imagery is public domain. ⚠️ Thiha: (1) confirm ZX owns the Heritage Gold kit art in `img/`; (2) EOX Sentinel-2 cloudless tiles from 2018 on are CC BY-NC-SA 4.0 (non-commercial, credit needed): the site is free and credits EOX in About, but check this if ads or paid features come later. |

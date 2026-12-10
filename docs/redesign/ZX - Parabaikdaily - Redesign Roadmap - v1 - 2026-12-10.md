@@ -25,6 +25,8 @@ Check command for every task unless stated: `python -m http.server 8080`, then o
 | [x] T14 | **Speed + accessibility pass.** Lighthouse mobile, keyboard-only run, screen-reader labels, image sizes/`width`/`height`, lazy-load below the fold. | LCP < 2.5 s, CLS < 0.1, INP < 200 ms; Accessibility ≥ 95 |
 | [ ] T15 | **Launch.** ZX launch checklist (ZX-RULES §5), update About/Privacy if anything changed, show Thiha the diff summary, merge to `main` only after his "go". | Live site matches prototype; push alerts still arrive; CHANGELOG updated |
 
+T15 status: checklist done and fixes committed on `redesign` (see BUILD-NOTES §T15). Not ticked: merge to `main` and the live checks wait for Thiha's "go".
+
 ## Notes
 - Round 2 (not now): Burmese "Listen", donation page, per-town SEO pages, Cloudflare Web Analytics, first-visit town picker, fire station Duty board.
 - If a task turns out bigger than one session, split it (T5a, T5b) and update this table first.
