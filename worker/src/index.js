@@ -278,6 +278,8 @@ async function nudge(env, live, now) {
     body: JSON.stringify({ ref: "main" }),
   });
   console.log("asked GitHub to update, status " + r.status);
+  // A rejected token means updates silently fall back to GitHub's slow timer: tell the owner, once a day.
+  if (r.status === 401 || r.status === 403) await sendNew(env, [{ key: "h:ghtoken:" + yangonDay(now), title: "Parabaik: GitHub token not working", body: "GitHub said " + r.status + ", so news and warnings may update only every few hours. Make a new token (Actions: read and write) and save it as GH_TOKEN in Cloudflare.", click: SITE }]);
 }
 
 export async function run(env, now = Date.now()) {
