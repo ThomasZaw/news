@@ -613,3 +613,10 @@ dialog.sheet.search{margin-top:9vh}
 .p-reg .p-empty{grid-column:1/-1;margin:0}
 .p-guides summary span{flex:1}
 #sf-map{scroll-margin-top:80px}
+/* T7 · Life tab */
+.p-calin{display:flex;gap:14px;align-items:center;color:var(--ink);text-decoration:none}
+.p-calin .p-sub{margin:4px 0 0;color:var(--soft);font-size:.9em}
+.p-cal .p-src{margin-top:8px}
+.p-word{margin:10px 0 0;font-size:1.25em;line-height:1.45}.p-word strong{font-weight:700}.p-word .mm{color:var(--hi);font-size:.85em}
+.p-mean{margin:6px 0 0;line-height:1.5}
+#lf-learn .p-li{margin-top:8px;padding:14px 16px;border-radius:18px;background:var(--card);border:1px solid var(--line)}

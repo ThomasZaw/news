@@ -784,7 +784,29 @@ function drawSafety(){
     GUIDE.forEach(function(z){var x=DO[z[0]],d=el('details'),su=el('summary'),ol=el('ol');su.append(img('img/'+z[1]+'.webp',32,32,'ic'),el('span',null,isMM()?x[1]:(x[0]==='Storm or cyclone'?'Cyclone':x[0])));x[2].forEach(function(r){var li=el('li',null,isMM()?r[1]:r[0]);if(isMM())li.lang='my';ol.append(li)});d.append(su,ol);g.append(d)})}
   renderSafety();
 }
-function drawLife(){}
+// Life tab: calendar card with the next 3 public holidays, prices table, Learn cards from edition.json.
+function nextHolidays(n){var out=[],last='';for(var i=1;i<400&&out.length<n;i++){var d=new Date(Date.UTC(TODAY[0],TODAY[1]-1,TODAY[2]+i)),dt=[d.getUTCFullYear(),d.getUTCMonth()+1,d.getUTCDate()],x=dayInfo(dt);
+  if(x.pub.length&&x.pub[0]!==last){out.push({dt:dt,name:x.pub[0]});last=x.pub[0]}else if(!x.pub.length)last=''}return out}
+function shortDate(dt){return T(dt[2]+' '+MON[dt[1]-1].slice(0,3),MON_MY[dt[1]-1]+' '+nm(dt[2]))}
+function drawLife(){
+  var c=$('lf-cal');clear(c);var m=md(TODAY),w=wd(TODAY),tdi=dayInfo(TODAY),a=el('a','p-calin');a.href='#calendar';
+  var tx=el('div'),big=el('p','big',mmLine(m));big.lang='my';
+  var extra=tdi.pub.length?(isMM()?hmm(tdi.pub[0]):tdi.pub[0]):tdi.rel.length?(isMM()?hmm(tdi.rel[0]):tdi.rel[0]):'';
+  tx.append(big,el('p','p-sub',T(WDN[w],tr(WDN[w])+'နေ့')+' · '+T('Myanmar Era '+m.my,'မြန်မာသက္ကရာဇ် '+mmNum(m.my))+(extra?' · '+extra:'')));
+  a.append(img('img/l-calendar.webp',44,44,'ic'),tx);c.append(a);
+  var ul=el('ul','p-hol');if(!HOL)ul.setAttribute('aria-busy','true');
+  nextHolidays(3).forEach(function(h){var li=el('li');li.append(el('span',null,isMM()?hmm(h.name):h.name),el('b',null,shortDate(h.dt)));ul.append(li)});
+  c.append(ul,el('p','p-src',T('Public holidays: ','ရုံးပိတ်ရက်များ - ')+(HOL?T('official list','တရားဝင်စာရင်း'):T('calculated','တွက်ချက်ထား'))));
+  var pb=$('lf-prices');clear(pb);var t=el('table','p-ptab'),tb=el('tbody');t.append(tb);
+  priceRows().forEach(function(r){var tr2=el('tr'),td=el('td',null,r.label);td.append(el('small',null,r.src));var v=el('td',null,r.v);if(r.v==='—')v.setAttribute('aria-label',T('No price','ဈေးနှုန်း မရှိ'));tr2.append(td,v);tb.append(tr2)});
+  if(!PRICES&&!LOCALP)pb.append(el('p','p-src',T('Loading prices','ဈေးနှုန်းများ ဖွင့်နေသည်')));pb.append(t);
+  var lb=$('lf-learn');clear(lb);
+  if(E&&E.words&&E.words.length){var v=E.words[0],wc=el('a','p-card');wc.href='#learn';var lab=el('p','p-lab');lab.append(img('img/l-word.webp',24,24,'ic'),el('span',null,T('Word of the day','ယနေ့ စကားလုံး')));
+    var hw=el('p','p-word');hw.append(el('strong',null,v.term),' ',el('span','mm',v.mm));hw.lastChild.lang='my';wc.append(lab,hw,el('p','p-mean',v.meaning));lb.append(wc)}
+  if(E&&E.history){var hc=el('a','p-card');hc.href='#learn';var hl=el('p','p-lab');hl.append(img('img/l-history.webp',24,24,'ic'),el('span',null,E.history.label));hc.append(hl,el('p','p-mean',E.history.title+'. '+E.history.body),el('p','p-src',T('Source: ','ရင်းမြစ် - ')+E.history.source.name));lb.append(hc)}
+  if(!E)lb.append(el('span','sk t3'),el('span','sk t2'));
+  lb.append(row('#learn','img/l-birthday.webp',T('Your Burmese birthday','သင့် မြန်မာ မွေးနေ့'),T('Find your birth weekday and planet','မွေးနေ့ နံနှင့် ဂြိုဟ် ရှာရန်')));
+}
 function drawAlerts(){}
 function checkVersion(){get('data/version.json').then(function(j){var cur=document.documentElement.dataset.v;if(j.v&&cur!=='__V__'&&j.v!==cur&&store('pd-tried')!==j.v){store('pd-tried',j.v);location.reload()}}).catch(function(){})}
 function pullMarkets(){return get('data/markets.json').then(function(j){MK=j;if(view==='news'&&key==='stocks')renderNews()}).catch(function(){})}
@@ -931,7 +953,7 @@ function readAloud(btn){var S=window.speechSynthesis;if(!S){btn.textContent='Not
 
 /* Prices: gold, dollar and fuel */
 var PRICES=null,LOCALP=null;
-function loadPrices(){return Promise.all([get('data/prices.json').then(function(j){PRICES=j}).catch(function(){}),fetch((location.hostname==='parabaikdaily.com'?'':PUSH_API)+'/prices').then(function(r){return r.ok?r.json():null}).then(function(j){LOCALP=null;if(j&&j.updated){var ga=j.gold_at||j.updated,fa=j.fuel_at||j.updated,o={note:j.note,updated:j.updated,gold_at:ga,fuel_at:fa};if(Date.now()-new Date(ga)<4*864e5)['gold_ygea','gold_15','usd_market'].forEach(function(k){if(j[k]!=null)o[k]=j[k]});if(Date.now()-new Date(fa)<10*864e5)['octane92','octane95','octane97','diesel','premium_diesel'].forEach(function(k){if(j[k]!=null)o[k]=j[k]});LOCALP=o}}).catch(function(){})]).then(function(){if(view==='prices')renderPrices();if(view==='home')renderHome()})}
+function loadPrices(){return Promise.all([get('data/prices.json').then(function(j){PRICES=j}).catch(function(){}),fetch((location.hostname==='parabaikdaily.com'?'':PUSH_API)+'/prices').then(function(r){return r.ok?r.json():null}).then(function(j){LOCALP=null;if(j&&j.updated){var ga=j.gold_at||j.updated,fa=j.fuel_at||j.updated,o={note:j.note,updated:j.updated,gold_at:ga,fuel_at:fa};if(Date.now()-new Date(ga)<4*864e5)['gold_ygea','gold_15','usd_market'].forEach(function(k){if(j[k]!=null)o[k]=j[k]});if(Date.now()-new Date(fa)<10*864e5)['octane92','octane95','octane97','diesel','premium_diesel'].forEach(function(k){if(j[k]!=null)o[k]=j[k]});LOCALP=o}}).catch(function(){})]).then(function(){if(view==='prices')renderPrices();renderHome()})}
 function ks(n){return n==null?'–':Math.round(n).toLocaleString('en-US')+' Ks'}
 function priceRow(label,val,sub){var r=el('div','pr-row');r.append(el('b',null,label),el('strong',null,val));if(sub)r.append(el('small',null,sub));return r}
 function renderPrices(){var b=$('prices-box');if(!b)return;clear(b);var h=el('h2','q-title','Prices');h.append(mm('span','ဈေးနှုန်း'));b.append(h);
