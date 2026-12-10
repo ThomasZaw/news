@@ -1038,7 +1038,7 @@ def incois(path):
 NOT_REAL = re.compile(r"test|exercise|drill|iowave|dummy", re.I)
 
 
-def parse_status(html, now):
+def myanmar_status(html, now):
     """Myanmar's row in the Indian Ocean status table: what DMH has declared for Myanmar's coast."""
     for row in re.findall(r"(?s)<tr.*?</tr>", html):
         cells = [re.sub(r"\s+", " ", unescape(re.sub(r"<[^>]+>", " ", c))).strip() for c in re.findall(r"(?s)<t[hd][^>]*>(.*?)</t[hd]>", row)]
@@ -1074,7 +1074,7 @@ def tsunami(now):
         out["events"].append({"time": t.astimezone(timezone.utc).isoformat(timespec="minutes"), "mag": float(e["MAGNITUDE"]), "place": e["REGIONNAME"][:60],
                               "km": km, "near": near, "title": re.sub(r"[.\s]+", " ", info.get("bulletinTitle", "")).strip().title()[:60],
                               "evaluation": info.get("evaluation", "")[:300]})
-    out["myanmar"] = parse_status(incois("TEWS/NTWCStatusSummary.jsp"), now)
+    out["myanmar"] = myanmar_status(incois("TEWS/NTWCStatusSummary.jsp"), now)
     return out
 
 
