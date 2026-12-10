@@ -593,3 +593,13 @@ dialog.sheet.search{margin-top:9vh}
 /* Loading placeholders the size of the real content (no spinners, no jump) */
 .p-wx .sk,.p-sect .sk{display:block;margin:8px 0}.p-sktemp{width:40%;height:3.6em;border-radius:12px}.p-skimg{height:150px;border-radius:16px}
 .p-skrow{gap:14px}.p-skrow .p-skic{flex:none;width:36px;height:36px;border-radius:10px;margin:0}.p-skrow .t2{flex:1;margin:0}
+/* T5 · News tab */
+.p-story .p-sl{display:block;color:var(--ink);text-decoration:none}
+.p-story .p-meta{align-items:center}
+.p-save{margin-left:auto;min-height:44px;min-width:44px;padding:0 12px;border:0;background:none;color:var(--gold);font:inherit;font-weight:600;cursor:pointer;border-radius:10px}
+.p-save[aria-pressed="true"]{color:var(--soft)}
+.p-save:hover{background:var(--tint)}
+.p-first .p-top-story{margin-top:0}
+.p-first{padding-top:6px}
+.p-empty{margin:18px 0;padding:18px;border:1px dashed var(--line);border-radius:14px;color:var(--soft);text-align:center}
+.ph-fb{display:block;width:100%;height:100%;object-fit:cover}

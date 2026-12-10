@@ -497,7 +497,8 @@ function renderPrivacy(){var b=$('privacy-box');if(!b||b.firstChild)return;var h
 function feedList(rows){var ul=el('ul','feed');rows.forEach(function(i){var li=el('li',(Date.now()-new Date(i.published)<36e5?'fresh ':'')+'pic'),t=el('time',null,ago(i.published)),c=el('div'),a=el('a',null,i.title);t.dateTime=i.published;a.href=safe(i.url);a.target='_blank';a.rel='noopener';c.append(a,el('span',null,i.source+(i.n>1?' · reported by '+i.n+' outlets':'')));li.append(t,c);var f=el('div','thumb');if(i.img)f.append(newsImg(i.img,i,200));else f.append(phTile(i));li.append(f,PX.moreBtn(i,'row'));ul.append(li)});return ul}
 /* Rotating photo slides: one large story beside two smaller ones */
 var HERO_T=null,MSUB='all',SUBN=[['all','All','အားလုံး'],['burmese','In Burmese','မြန်မာဘာသာ'],['politics','Politics','နိုင်ငံရေး'],['business','Business','စီးပွားရေး'],['weather','Weather and disasters','ရာသီဥတုနှင့် ဘေးအန္တရာယ်'],['sports','Sports','အားကစား'],['general','Other','အခြား']];
-function phTile(i){var d=el('div','ph'),w=(i.source||'News').replace(/^The /,'').split(/[\s.]+/).filter(Boolean);d.append(el('b',null,(w[0][0]+(w[1]?w[1][0]:'')).toUpperCase()),el('small',null,i.source||''));return d}
+// No photo: the news fallback art, never letter tiles.
+function phTile(){var im=el('img','ph-fb');im.alt='';im.src=fallbackSrc();im.dataset.fb='1';im.width=200;im.height=150;return im}
 function newsImg(src,it,w){var im=el('img'),tried=0;im.alt='';im.loading='lazy';im.decoding='async';im.referrerPolicy='no-referrer';
   im.onerror=function(){if(!tried&&im.src!==src){tried=1;im.src=src;return}var p=im.parentNode;im.remove();if(p){p.classList.add('noimg');p.append(phTile(it||{source:''}))}};
   im.src=PX.img(src,w||480);return im}
@@ -548,9 +549,24 @@ function topicRows(id){if(!LIVE)return [];return id==='myanmar'?mmRows():LIVE.it
 function secHead(en,m,href){var h=el('div','sec-head'),t=el('h2');if(href){var l=el('a',null,en);l.href=href;t.append(l)}else t.append(en);h.append(t,mm('span',m));if(href){var mo=el('a','more','More');mo.href=href;h.append(mo)}return h}
 // News tab. Each story's section comes from the feed script (i.sec: mm rg wd bz sp tc); older feeds are mapped from the topic.
 function secOf(i){if(i.sec)return i.sec;var t=i.topic;return t==='myanmar'||t==='burmese'?'mm':t==='weather'?(i.mm?'mm':'rg'):t==='world'||t==='politics'?'wd':t==='business'||t==='stocks'?'bz':t==='sports'?'sp':t==='tech'?'tc':''}
+var CHIPS=[['all','All','အားလုံး'],['mm','Myanmar','မြန်မာ'],['rg','Region','ဒေသ'],['wd','World','ကမ္ဘာ'],['bz','Business','စီးပွားရေး'],['sp','Sports','အားကစား'],['tc','Tech','နည်းပညာ'],['saved','Saved','သိမ်းထား']];
+function chipRows(k){if(k==='saved')return PX.savedList();if(!LIVE)return [];
+  return LIVE.items.filter(function(i){var s=secOf(i);if(!s)return false;if(k==='all')return true;if(k==='bz')return s==='bz'||(s==='mm'&&i.sub==='business');if(k==='sp')return s==='sp'||(s==='mm'&&i.sub==='sports');return s===k})}
+function drawChips(){var c=$('chips');if(!c.firstChild)CHIPS.forEach(function(x){var b=el('button',null,T(x[1],x[2]));b.type='button';b.dataset.k=x[0];b.onclick=function(){NCHIP=x[0];drawChips();renderNews();var u=location.hash.slice(1);if(u==='saved'&&x[0]!=='saved'||u==='myanmar'&&x[0]!=='mm')history.replaceState(null,'','#news')};c.append(b)});
+  each('#chips button',function(b){b.setAttribute('aria-pressed',String(b.dataset.k===NCHIP))})}
+function saveBtn(i){var b=el('button','p-save');b.type='button';function lab(){var on=PX.isSaved(i.url);b.textContent=on?T('Saved','သိမ်းပြီး'):T('Save','သိမ်းရန်');b.setAttribute('aria-pressed',String(on))}
+  b.onclick=function(e){e.preventDefault();PX.toggleSave(i);lab()};lab();return b}
+function storyRow(i){var w=el('article','p-story'),a=el('a','p-sl'),tg=tagOf(i);a.href=safe(i.url);a.target='_blank';a.rel='noopener';
+  if(tg)a.append(el('p','p-tag',tg));var t=el('p','p-t',i.title);if(/[က-႟]/.test(i.title))t.lang='my';a.append(t);
+  var m=metaLine(i,true);m.append(saveBtn(i));w.append(a,m);return w}
 function renderNews(){
-  clear(N);if(!LIVE){N.append(el('p','p-empty','Loading stories'));return}
-  LIVE.items.filter(function(i){return NCHIP==='all'||secOf(i)===NCHIP}).slice(0,30).forEach(function(i){var a=el('a','p-story');a.href=safe(i.url);a.target='_blank';a.rel='noopener';a.append(el('p','p-t',i.title),el('p','p-meta',i.source+' · '+ago(i.published)));N.append(a)});
+  drawChips();clear(N);
+  if(!LIVE&&NCHIP!=='saved'){N.append(el('div','sk p-skimg'));for(var k=0;k<4;k++)N.append(el('span','sk t3'),el('span','sk t2'));return}
+  var rows=chipRows(NCHIP);
+  if(NCHIP==='mm'||NCHIP==='all')rows=rows.slice().sort(function(a,b){var x=secOf(a)==='mm'?1:0,y=secOf(b)==='mm'?1:0;return NCHIP==='all'&&y-x||(b.published>a.published?1:-1)});
+  if(!rows.length){N.append(el('p','p-empty',NCHIP==='saved'?T('No saved stories yet. Tap Save under any story to keep it here, on this phone only.','သိမ်းထားသော သတင်း မရှိသေးပါ။ သတင်းအောက်ရှိ "သိမ်းရန်" ကို နှိပ်ပါ။'):T('No stories in this section from the last two days.','ဤကဏ္ဍတွင် နောက်ဆုံး နှစ်ရက်အတွင်း သတင်း မရှိပါ။')));return}
+  if(NCHIP!=='saved'){var top=rows.filter(function(i){return i.img})[0]||rows[0];var tw=el('article','p-story p-first');var ts=topStory(top);tw.append(ts);ts.querySelector('.p-meta').remove();var m=metaLine(top,true);m.append(saveBtn(top));tw.append(m);N.append(tw);rows=rows.filter(function(i){return i!==top})}
+  rows.slice(0,40).forEach(function(i){N.append(storyRow(i))});
 }
 function renderLive(){
   clear(liveBox);var h=el('div','live-head'),a0=LIVE?ago(LIVE.updated):'';

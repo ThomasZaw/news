@@ -129,9 +129,64 @@ def parse(raw, source, topic):
 
 
 SUBS = [("weather", r"flood|flooding|landslide|storm|cyclone|heavy rain|monsoon|drought|heat|earthquake|tremor|fire breaks|blaze|lightning|ရေကြီး|မိုး|မုန်တိုင်း|ငလျင်|မီးလောင်"),
-        ("sports", r"football|soccer|sea games|asian games|olympic|lethwei|chinlone|boxing|athlete|\bcup\b|league|tournament|medal|coach|striker|match"),
+        ("sports", r"football|soccer|championship|national team|sea games|asian games|olympic|lethwei|chinlone|boxing|athlete|\bcup\b|league|tournament|medal|coach|striker|match"),
         ("business", r"econom|business|trade|kyat|invest|market|price|bank|fuel|gold|export|import|company|tariff|inflation|rice|tourism|factory|garment|jobs|workers|wage|currency|dollar"),
         ("politics", r"election|vote|junta|military|regime|government|parliament|party|minister|asean|talks|ceasefire|coup|sanction|resistance|nug|court|law|president|general|army|airstrike|attack|fighting|rebels|troops|un |united nations|diplomat|envoy")]
+
+
+# Sections for the News tab: mm Myanmar, rg region (weather and disasters near Myanmar), wd world, bz business, sp sports, tc tech.
+MM_OUTLETS = ("The Irrawaddy", "Irrawaddy", "Myanmar Now", "DVB", "BNI", "Global New Light of Myanmar", "Shan News",
+              "BBC News မြန်မာ", "Myanmar Now မြန်မာ", "ဧရာဝတီ", "Frontier Myanmar", "Mizzima", "Eleven Myanmar", "Myanmar Times", "RFA Burmese", "VOA Burmese")
+SEC = {"myanmar": "mm", "burmese": "mm", "weather": "rg", "enso": "rg", "world": "wd", "politics": "wd",
+       "business": "bz", "stocks": "bz", "sports": "sp", "tech": "tc"}
+# US local news: these slip in through Google News ("Burma Road Cafe", a refugee story in an American town) or
+# through US sports and politics feeds. Myanmar readers do not need them.
+US_STATES = (r"alabama|alaska|arizona|arkansas|california|calif\.|colorado|connecticut|delaware|florida|hawaii|idaho|illinois|indiana|iowa|"
+             r"kansas|kentucky|louisiana|maine|maryland|massachusetts|michigan|minnesota|mississippi|missouri|montana|nebraska|nevada|"
+             r"new hampshire|new jersey|new mexico|north carolina|north dakota|ohio|oklahoma|oregon|pennsylvania|rhode island|"
+             r"south carolina|south dakota|tennessee|texas|utah|vermont|virginia|wisconsin|wyoming")
+US_CITIES = (r"fresno|springfield|atlanta|houston|dallas|austin|san antonio|phoenix|denver|chicago|detroit|cleveland|columbus|"
+             r"indianapolis|milwaukee|minneapolis|st\.? louis|kansas city|omaha|tulsa|nashville|memphis|louisville|charlotte|raleigh|"
+             r"orlando|tampa|miami|jacksonville|sacramento|san diego|san jose|oakland|portland|seattle|boise|salt lake|las vegas|"
+             r"albuquerque|el paso|fort worth|baltimore|pittsburgh|philadelphia|buffalo|rochester|syracuse|hartford|richmond|"
+             r"des moines|boston|brooklyn|bronx|queens|new orleans|anchorage|honolulu")
+US_LOCAL_WORDS = (r"county|sheriff|city council|school board|school district|high school|college football|college basketball|ncaa|"
+                  r"downtown|\bisd\b|state fair|zoning|commissioners|township|amber alert|state troopers?|police department|"
+                  r"the big ten|\bsec\b championship|big 12|march madness|super bowl|\bnfl\b|\bnba\b|\bmlb\b|\bnhl\b")
+US_LOCAL_SRC = re.compile(r"^(?:[KW][A-Z]{2,3}(?:-(?:TV|FM|AM))?(?: \d+)?|Patch(?:\.com)?|.* Bee|.*Star-Telegram|.*Journal-Constitution|"
+                          r"(?:FOX|NBC|ABC|CBS|CW) ?\d+.*|.*(?:Courier|Gazette|Dispatch|Register|Statesman|Enquirer)(?:-Journal)?|"
+                          r"CBS Sports|Yahoo Sports|ESPN|The Hill|Politico)$", re.I)
+US_PLACE = re.compile(r"\b(?:" + US_STATES + r"|" + US_CITIES + r")\b", re.I)
+US_LOCAL = re.compile(r"\b(?:" + US_LOCAL_WORDS + r")", re.I)
+
+
+def us_local(i):
+    """True for US local news: a US local outlet, or a local US place or word in the title without a Myanmar link."""
+    t = i["title"]
+    if MMONLY.search(t) and not re.search(r"\bburma road\b|\bburmese (?:cafe|restaurant|food|kitchen)\b", t, re.I):
+        return False
+    if US_LOCAL_SRC.match(i.get("source", "")):
+        return True
+    return bool(US_LOCAL.search(t) or (i["topic"] in ("myanmar", "burmese", "weather") and US_PLACE.search(t)))
+
+
+def tag_items(items):
+    """Give each story a News-tab section (`sec`) and drop US local news. Myanmar section = stories about Myanmar
+    (Myanmar outlets, Burmese feeds, or a Myanmar place in the title) plus weather and disaster news inside Myanmar."""
+    out = []
+    for i in items:
+        if us_local(i):
+            continue
+        sec = SEC.get(i["topic"], "wd")
+        if sec == "mm" and not (i["topic"] == "burmese" or i.get("source") in MM_OUTLETS or MMONLY.search(i["title"])):
+            sec = "wd" if i["topic"] == "myanmar" and REGION.search(i["title"]) else None
+        if i["topic"] == "weather" and i.get("mm"):
+            sec = "mm"
+        if sec is None:
+            continue
+        i["sec"] = sec
+        out.append(i)
+    return out
 
 
 def sub_of(title):
@@ -937,6 +992,8 @@ def main(path="data/live.json"):
     items = sorted((i for v in by_topic.values() for i in v), key=lambda i: i["published"], reverse=True)
     for i in items:
         i.pop("_g", None)
+    items = tag_items(items)
+    by_topic = {t: [i for i in v if i in items] for t, v in by_topic.items()}
     for i in items:
         if i["topic"] == "myanmar" or (i["topic"] == "weather" and i.get("mm")):
             i["sub"] = "weather" if i["topic"] == "weather" else sub_of(i["title"])
