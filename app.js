@@ -15,7 +15,7 @@ function ygn(){var y=new Date(Date.now()+6.5*36e5);return [y.getUTCFullYear(),y.
 function iso(d){return d[0]+'-'+String(d[1]).padStart(2,'0')+'-'+String(d[2]).padStart(2,'0')}
 
 /* Text size */
-function size(n){n=Math.max(0,Math.min(2,n));document.documentElement.dataset.size=n;store('pd-size',n);return n}
+function size(n){n=Math.max(-1,Math.min(2,n|0));document.documentElement.dataset.size=n;store('pd-size',n);return n}
 var sz=size(store('pd-size')||0);
 function each(q,fn){Array.prototype.forEach.call(document.querySelectorAll(q),fn)}
 var T=PX.T,LITE=PX.lite(),V=document.documentElement.dataset.v||'';

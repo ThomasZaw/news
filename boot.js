@@ -6,6 +6,7 @@ function read(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return 
 t=read('pd-theme');
 d.dataset.theme=t==='dark'||t==='light'?t:(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
 if(read('pd-lite'))d.dataset.lite='1';
+m=read('pd-size');if(m>=-1&&m<=2)d.dataset.size=String(m|0);
 if(location.hostname==='thomaszaw.github.io'){location.replace('https://parabaikdaily.com/'+location.hash);return}
 m=document.querySelector('meta[name="pd-view"]');
 if(m){
