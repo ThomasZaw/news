@@ -28,10 +28,12 @@ FEEDS = {
                 ("BNI", "https://www.bnionline.net/en/rss.xml"), ("Global New Light of Myanmar", "https://www.gnlm.com.mm/feed/"),
                 ("The Diplomat", "https://thediplomat.com/regions/southeast-asia/feed/"),
                 ("Google News", G + "Myanmar+when:2d"),
+                # Frontier Myanmar and Eleven Media: their own feeds are behind a bot check or stopped in 2022, so Google News is the way in.
+                ("Google News", G + "site:frontiermyanmar.net+when:7d"), ("Google News", G + "site:elevenmyanmar.com+when:3d"),
                 ("Google News", G + "Myanmar+(economy+OR+business+OR+kyat+OR+trade+OR+investment+OR+fuel+OR+gold+price)+when:3d"),
                 ("Google News", G + "Myanmar+(football+OR+sports+OR+SEA+Games+OR+lethwei+OR+athlete)+when:5d")],
     "burmese": [("BBC News မြန်မာ", "https://feeds.bbci.co.uk/burmese/rss.xml"), ("Myanmar Now မြန်မာ", "https://myanmar-now.org/mm/feed/"),
-                ("ဧရာဝတီ", "https://burma.irrawaddy.com/feed")],
+                ("ဧရာဝတီ", "https://burma.irrawaddy.com/feed"), ("Google News", GMM + "site:news-eleven.com+when:3d")],
     "sports": [("BBC Sport", "https://feeds.bbci.co.uk/sport/rss.xml"), ("The Guardian", "https://www.theguardian.com/sport/rss"),
                ("Sky Sports", "https://www.skysports.com/rss/12040"), ("CBS Sports", "https://www.cbssports.com/rss/headlines/"), ("Google News", G + "football+OR+soccer+when:1d")],
     "world": [("BBC", "https://feeds.bbci.co.uk/news/world/rss.xml"), ("Al Jazeera", "https://www.aljazeera.com/xml/rss/all.xml"),
@@ -53,6 +55,7 @@ FEEDS = {
              ("Wired", "https://www.wired.com/feed/rss"), ("Engadget", "https://www.engadget.com/rss.xml"), ("MIT Technology Review", "https://www.technologyreview.com/feed/")],
 }
 SITE = "https://thomaszaw.github.io/news/"
+ALIAS = {"Eleven Media Group Co., Ltd": "Eleven Media", "elevenmyanmar.com": "Eleven Media", "news-eleven.com": "Eleven Media"}
 MAX_AGE = timedelta(hours=48)
 PER_TOPIC = 30
 UA = {"User-Agent": "ParabaikDaily/1.0 (personal news reader)"}
@@ -104,7 +107,7 @@ def parse(raw, source, topic):
             elif name in ("pubDate", "published", "updated", "date") and not date:
                 date = c.text
             elif name == "source" and c.text:
-                origin = c.text.strip()
+                origin = ALIAS.get(c.text.strip(), c.text.strip())
             elif name in ("content", "thumbnail") and c.get("url") and (c.get("medium", "image") == "image" or re.search(r"\.(jpe?g|png|webp)", c.get("url"), re.I)):
                 w = int(c.get("width") or 0)
                 if w > best:
@@ -119,6 +122,8 @@ def parse(raw, source, topic):
         if not (title and link and d) or not link.strip().startswith(("https://", "http://")):
             continue
         title = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", unescape(title))).strip()
+        if re.search(r"Daily Eleven Newspaper", title) or (source == "Google News" and len(re.sub(r"\s+-\s+[^-]{2,60}$", "", title)) < 15):
+            continue  # e-paper notices and section pages ("News", "Politics"), not stories
         if source == "Google News":
             title = re.sub(r"\s+-\s+[^-]{2,60}$", "", title)
         row = {"title": title, "url": link.strip(), "source": origin, "topic": topic, "published": d.astimezone(timezone.utc).isoformat(timespec="seconds")}
@@ -136,7 +141,7 @@ SUBS = [("weather", r"flood|flooding|landslide|storm|cyclone|heavy rain|monsoon|
 
 # Sections for the News tab: mm Myanmar, rg region (weather and disasters near Myanmar), wd world, bz business, sp sports, tc tech.
 MM_OUTLETS = ("The Irrawaddy", "Irrawaddy", "Myanmar Now", "DVB", "BNI", "Global New Light of Myanmar", "Shan News",
-              "BBC News မြန်မာ", "Myanmar Now မြန်မာ", "ဧရာဝတီ", "Frontier Myanmar", "Mizzima", "Eleven Myanmar", "Myanmar Times", "RFA Burmese", "VOA Burmese")
+              "BBC News မြန်မာ", "Myanmar Now မြန်မာ", "ဧရာဝတီ", "Frontier Myanmar", "Mizzima", "Eleven Myanmar", "Eleven Media", "Myanmar Times", "RFA Burmese", "VOA Burmese")
 SEC = {"myanmar": "mm", "burmese": "mm", "weather": "rg", "enso": "rg", "world": "wd", "politics": "wd",
        "business": "bz", "stocks": "bz", "sports": "sp", "tech": "tc"}
 # US local news: these slip in through Google News ("Burma Road Cafe", a refugee story in an American town) or
@@ -957,6 +962,144 @@ def quakes_extra(path):
         json.dump({"updated": datetime.now(timezone.utc).isoformat(timespec="seconds"), "sources": ok, "quakes": out}, f, ensure_ascii=False, separators=(",", ":"))
 
 
+# Storms and tsunamis that start outside Myanmar: India's cyclone centre (IMD RSMC New Delhi, the official
+# centre for the Bay of Bengal) and India's tsunami centre (INCOIS, the Indian Ocean provider for Myanmar).
+COAST = [("Sittwe", 20.15, 92.90), ("Kyaukphyu", 19.43, 93.55), ("Thandwe", 18.46, 94.37), ("Pathein", 16.78, 94.73), ("Yangon", 16.87, 96.20),
+         ("Mawlamyine", 16.49, 97.63), ("Dawei", 14.08, 98.20), ("Myeik", 12.44, 98.60), ("Kawthaung", 9.98, 98.55)]
+IMD = "https://rsmcnewdelhi.imd.gov.in/"
+INCOIS = "https://tsunami.incois.gov.in/"
+CHANCE = ("NIL", "LOW", "MODERATE", "HIGH")
+
+
+def coast_km(lat, lon):
+    """Distance in km to the nearest point of Myanmar's coast, and that town."""
+    from math import asin, cos, radians, sin, sqrt
+    best = None
+    for name, a, b in COAST:
+        h = sin(radians(a - lat) / 2) ** 2 + cos(radians(lat)) * cos(radians(a)) * sin(radians(b - lon) / 2) ** 2
+        d = round(12742 * asin(sqrt(h)))
+        if best is None or d < best[0]:
+            best = (d, name)
+    return best
+
+
+def parse_imd(text, url):
+    """Read IMD's Tropical Weather Outlook or Tropical Cyclone Advisory (text from the PDF)."""
+    flat = re.sub(r"\s+", " ", text)
+    out = {"src": "IMD", "url": url, "kind": "advisory" if "CYCLONE ADVISORY" in flat[:800].upper() else "outlook"}
+    m = re.search(r"ISSUED AT (\d\d)(\d\d) UTC OF (\d\d)\.(\d\d)\.(\d{4})", flat, re.I)
+    if m:
+        out["issued"] = datetime(int(m.group(5)), int(m.group(4)), int(m.group(3)), int(m.group(1)), int(m.group(2)), tzinfo=timezone.utc).isoformat(timespec="minutes")
+    bob = re.search(r"BAY OF BENGAL\s*:(.*?)(?:ARABIAN SEA\s*:|REMARKS|$)", flat)
+    if bob:
+        tail = bob.group(1).split("168 HRS", 1)
+        words = re.findall(r"\b(NIL|LOW|MODERATE|HIGH)\b", tail[1] if len(tail) > 1 else "")
+        if len(words) >= 7:
+            out["bob"] = words[:7]
+    sub = re.search(r"Subject\s*:\s*(.+?)(?= The | It | Forecast |$)", flat)
+    pos = re.search(r"near Latitude ([\d.]+)\s*°?\s*([NS])\s*and Longitude ([\d.]+)\s*°?\s*([EW])", flat)
+    if sub and pos:
+        lat = float(pos.group(1)) * (1 if pos.group(2) == "N" else -1)
+        lon = float(pos.group(3)) * (1 if pos.group(4) == "E" else -1)
+        title = re.sub(r"\s*\(Pronounced as [^)]*\)", "", sub.group(1)).strip()[:140]
+        cat = re.search(r"(Super Cyclonic Storm|Extremely Severe Cyclonic Storm|Very Severe Cyclonic Storm|Severe Cyclonic Storm|Cyclonic Storm|Deep Depression|Depression)", title)
+        name = re.search(r"Cyclonic Storm ([A-Z][a-z]+)", title)
+        km, near = coast_km(lat, lon)
+        out["system"] = {"title": title, "cat": cat.group(1) if cat else "", "name": name.group(1) if name else "", "lat": lat, "lon": lon, "km": km, "near": near,
+                         "bob": bool(re.search(r"Bay of Bengal|Andaman|Myanmar", title, re.I))}
+    return out
+
+
+def cyclone(prev):
+    """Newest IMD outlook. The PDF is only downloaded when IMD posts a new one."""
+    html = get(IMD)
+    m = re.search(r'href="([^"]+\.pdf)"[^>]*>\s*Tropical Weather Outlook\s*<', html)
+    if not m:
+        raise ValueError("IMD outlook link not found")
+    url = urllib.parse.urljoin(IMD, m.group(1))
+    if prev and prev.get("url") == url:
+        return prev
+    from pypdf import PdfReader
+    with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=120) as r:
+        pdf = PdfReader(io.BytesIO(r.read()))
+    return parse_imd("\n".join(p.extract_text() or "" for p in pdf.pages), url)
+
+
+def incois(path):
+    """INCOIS sends its certificate without the GlobalSign intermediate, so that public certificate is added here.
+    The chain is still checked against the system's trusted GlobalSign root."""
+    import ssl
+    ctx = ssl.create_default_context()
+    ctx.load_verify_locations(cafile=os.path.join(os.path.dirname(os.path.abspath(__file__)), "certs", "globalsign-rsa-ov-ssl-ca-2018.pem"))
+    with urllib.request.urlopen(urllib.request.Request(INCOIS + path, headers=UA), timeout=60, context=ctx) as r:
+        return r.read().decode("utf-8", "replace")
+
+
+NOT_REAL = re.compile(r"test|exercise|drill|iowave|dummy", re.I)
+
+
+def parse_status(html, now):
+    """Myanmar's row in the Indian Ocean status table: what DMH has declared for Myanmar's coast."""
+    for row in re.findall(r"(?s)<tr.*?</tr>", html):
+        cells = [re.sub(r"\s+", " ", unescape(re.sub(r"<[^>]+>", " ", c))).strip() for c in re.findall(r"(?s)<t[hd][^>]*>(.*?)</t[hd]>", row)]
+        if len(cells) >= 5 and cells[0] == "Myanmar":
+            status, comment, sender, when = cells[1:5]
+            m = re.search(r"(\w{3} \d\d \d{4} \d\d:\d\d:\d\d) GMT([+-]\d\d)(\d\d)", when)
+            if not m or status in ("", "-"):
+                return None
+            t = datetime.strptime(m.group(1), "%b %d %Y %H:%M:%S").replace(tzinfo=timezone(timedelta(hours=int(m.group(2)), minutes=int(m.group(2)[0] + m.group(3)))))
+            level = re.search(r"Threat Level (\d)", status, re.I)
+            calm = re.search(r"cancel|all clear|no threat|no impact|Threat Level 0", status + " " + comment, re.I)
+            threat = bool(not calm and not NOT_REAL.search(status + " " + comment) and (level and int(level.group(1)) > 0 or re.search(r"warning|watch|alert|advisory", status, re.I)))
+            return {"status": status[:80], "comment": comment[:200], "by": sender[:40], "time": t.astimezone(timezone.utc).isoformat(timespec="minutes"),
+                    "threat": threat and now - t <= timedelta(hours=12)}
+    return None
+
+
+def tsunami(now):
+    """Earthquakes INCOIS checked for a tsunami in the last 24 hours, near enough to matter, plus Myanmar's status."""
+    out = {"src": "INCOIS", "events": [], "myanmar": None}
+    for e in json.loads(incois("itews/DSSProducts/OPR/past90days.json")).get("datasets", []):
+        t = datetime.strptime(e["ORIGINTIME"], "%Y-%m-%d %H:%M:%S").replace(tzinfo=timezone(timedelta(hours=5, minutes=30)))
+        km, near = coast_km(float(e["LATITUDE"]), float(e["LONGITUDE"]))
+        if now - t > timedelta(hours=24) or km > 3000:
+            continue
+        info = {}
+        try:
+            info = json.loads(incois(e["detail"].split(INCOIS, 1)[1]))[0]["event_info"][0]
+        except Exception as x:
+            print("INCOIS detail skipped", e.get("EVID"), x, file=sys.stderr)
+        if info and not str(info.get("bulletinContext", "Oper")).startswith("Oper"):
+            continue
+        out["events"].append({"time": t.astimezone(timezone.utc).isoformat(timespec="minutes"), "mag": float(e["MAGNITUDE"]), "place": e["REGIONNAME"][:60],
+                              "km": km, "near": near, "title": re.sub(r"[.\s]+", " ", info.get("bulletinTitle", "")).strip().title()[:60],
+                              "evaluation": info.get("evaluation", "")[:300]})
+    out["myanmar"] = parse_status(incois("TEWS/NTWCStatusSummary.jsp"), now)
+    return out
+
+
+def outlook(path):
+    """data/outlook.json: storms in the Bay of Bengal (IMD) and tsunami checks (INCOIS). A failed source keeps its last copy."""
+    now = datetime.now(timezone.utc)
+    try:
+        prev = json.loads(get(SITE + "data/outlook.json"))
+    except Exception:
+        prev = {}
+    out = {"checked": now.isoformat(timespec="minutes"), "cyclone": prev.get("cyclone"), "tsunami": prev.get("tsunami")}
+    for key, job in (("cyclone", lambda: cyclone(prev.get("cyclone"))), ("tsunami", lambda: tsunami(now))):
+        try:
+            out[key] = job()
+            out[key]["ok"] = out["checked"]
+        except Exception as e:
+            print("skipped", key + ":", e, file=sys.stderr)
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(out, f, ensure_ascii=False, indent=1)
+    c, t = out["cyclone"] or {}, out["tsunami"] or {}
+    print("outlook", c.get("kind"), c.get("bob"), (c.get("system") or {}).get("title"), "| tsunami", len(t.get("events", [])), (t.get("myanmar") or {}).get("status"))
+
+
+
+
 def main(path="data/live.json"):
     jobs = [(t, s, u) for t, fs in FEEDS.items() for s, u in fs]
     with ThreadPoolExecutor(8) as pool:
@@ -1014,6 +1157,10 @@ def main(path="data/live.json"):
     markets("data/markets.json")
     fallback_edition(items)
     dmh("data/dmh.json")
+    try:
+        outlook("data/outlook.json")
+    except Exception as e:
+        print("skipped outlook:", e, file=sys.stderr)
     weather("data/weather.json")
     enso("data/enso.json")
     try:

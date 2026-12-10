@@ -2,6 +2,12 @@
 
 All changes to Parabaik Daily, newest first. Dates are Myanmar time.
 
+## 2026-12-10 · New sources: storms, tsunami, more Myanmar news (branch `claude/parabaik-daily-redesign-q8f5ib`, not live yet)
+- Storms: India's cyclone centre (IMD RSMC New Delhi, the official centre for the Bay of Bengal). The feed script reads its newest Tropical Weather Outlook or Cyclone Advisory PDF (only when a new one is posted) into `data/outlook.json`: the 7-day chance of a storm forming in the Bay of Bengal, and any named storm with its distance from Myanmar's coast. Safety always shows a storm row; Today and the status card only show it for a storm within 1,000 km or in the Bay of Bengal/Andaman Sea, or a moderate/high chance within 3 days ("be aware", never red). Phone alert (weather type, once per storm and category) for a storm within 800 km.
+- Tsunami: India's tsunami centre (INCOIS, the Indian Ocean provider for Myanmar). Recent quakes INCOIS checked within 3,000 km, and the threat level Myanmar's DMH declares for its coast. A DMH threat (not a test, exercise or all clear, under 12 hours old) is an official warning: red strip, Safety badge, status card, and a phone alert that comes through quiet hours. NOAA's tsunami feed was not used: it stopped covering the Indian Ocean in 2013. INCOIS sends an incomplete certificate chain, so GlobalSign's public intermediate certificate is in `scripts/certs/` (the chain is still checked against GlobalSign's root).
+- News: Frontier Myanmar and Eleven Media (English and Burmese) through Google News; their own feeds are behind a bot check or stopped in 2022. Mizzima is not in Google News, so it is not added. Very short Google News titles (section pages like "News") are dropped.
+- About and Privacy list the new sources. `?demo=warning` also shows a storm near Myanmar. The workflow installs `pypdf` to read the IMD PDFs.
+
 ## 2026-12-10 · Redesign (live: merged to `main` as 1934514 and deployed to parabaikdaily.com)
 - T0: Added `img/` with the Heritage Gold icons, weather art, dividers, state art and news fallback images; the workflow now publishes `img/`. Added `scripts/dev_sample_data.py` (local preview only) and listed generated data files in `.gitignore`.
 - T1: New colour tokens for Golden Leaf (light) and Lacquer Night (dark), exactly as UIUX §2. Self-hosted Noto Sans Myanmar 400/600/700. Text size now has 4 steps (15/17/19/21 px, `pd-size` −1…2) applied before first paint. Removed the glowing background art.

@@ -426,6 +426,8 @@ function stnMap(box){if(!STN)return;if(!mapGate(box))return;
 
 /* Official warnings and storm map */
 var DMH=null,SM=null;
+// Storms (IMD) and tsunami checks (INCOIS) from outside Myanmar, made by the feed script every 15 minutes.
+var OUT=null;function loadOutlook(){return get('data/outlook.json').then(function(j){OUT=demoOut(j);renderHome()}).catch(function(){})}
 function loadDmh(){return get('data/dmh.json').then(function(j){DMH=demoDmh(j);if(view==='weather')renderWx();renderHome()}).catch(function(){})}
 function dmhActive(){return DMH?DMH.items.filter(function(x){return x.active}):[]}
 function stormMap(box){
@@ -486,7 +488,7 @@ function renderPrivacy(){var b=$('privacy-box');if(!b||b.firstChild)return;var h
  ['Visitor counts','We may count visits with Cloudflare Web Analytics, which uses no cookies and does not identify you.'],
  ['News photos','Story photos are fetched through wsrv.nl, a free image service that makes them smaller. If that fails, the photo loads from the news outlet\'s own site. Either service can see your connection.'],
  ['Saved stories and your town','Stories you save, your town and low-data mode are kept in your browser on this device only.'],
- ['Services used','GitHub, Cloudflare, Open-Meteo, USGS, EMSC, GEOFON, CENC (through Wolfx), India\'s NCS, NASA, NOAA, Ogimet, the Central Bank of Myanmar, Yahoo Finance, RainViewer and EOX (map layers) and news publishers. Fonts are served from this site. Each service may see basic connection details.'],
+ ['Services used','GitHub, Cloudflare, Open-Meteo, USGS, EMSC, GEOFON, CENC (through Wolfx), India\'s NCS, NASA, NOAA, Ogimet, the Central Bank of Myanmar, Yahoo Finance, RainViewer and EOX (map layers), India\'s IMD and INCOIS (storm and tsunami bulletins) and news publishers. Fonts are served from this site. Each service may see basic connection details.'],
  ['Share today\'s brief','The picture is made on your phone. Nothing is sent to us; you choose where to share it.'],
  ['Donation note','If you use "I\'ve sent a donation", the name, amount and message you type (all optional) are sent to the owner as a phone alert and an email, and the last 200 notes are kept on Cloudflare.'],
  ['Deleting your data','Alerts → Turn off removes your notification address and alert choices from Cloudflare. Everything else is on your device: clearing this site\'s data in your browser deletes it.'],
@@ -652,9 +654,22 @@ function regions(){if(!RISK)return null;return Object.keys(RISK.regions).map(fun
 function lastQuake(){return QK.filter(function(q){return q.mm&&Date.now()-q.time<3*864e5})[0]||null}
 function srcName(q){return (q.srcs&&q.srcs.length>1)?q.srcs.length+' '+T('sources','ရင်းမြစ်'):(q.src||'USGS')}
 
+// Bay of Bengal storms (IMD) and tsunami (INCOIS) rows for Safety; Today only shows them when there is something to know.
+function extRow(href,icon,title,sub,red){var a=row(href,icon,title,sub,red);a.target='_blank';a.rel='noopener';return a}
+function stormRow(always){var c=OUT&&OUT.cyclone;if(!c)return null;var x=cyNear(),ch=cyChance(),src=' · IMD · '+since(c.issued||c.ok),u='https://rsmcnewdelhi.imd.gov.in/';
+  if(x)return extRow(u,'img/r-cyclone.webp',cyName(x)+T(' · '+x.km+' km away',' · ကီလိုမီတာ '+nm(x.km)),T(x.cat+' near '+x.near,cn(x.near)+' အနီး '+catT(x.cat))+src);
+  if(ch&&ch[0]>=1&&(always||ch[0]>=2&&ch[1]<3))return extRow(u,'img/s-cyclone.webp',T('Bay of Bengal · '+CHANCE_EN[ch[0]].toLowerCase()+' storm chance','ဘင်္ဂလားပင်လယ်အော် · မုန်တိုင်းဖြစ်နိုင်ခြေ '+CHANCE_MY[ch[0]]),T('A storm may form ','မုန်တိုင်း ဖြစ်ပေါ်နိုင်သည် · ')+dayWord(ch[1])+src);
+  if(!always)return null;var far=cyFresh()&&cyFresh().system;
+  return extRow(u,'img/s-cyclone.webp',T('No storm near Myanmar','မြန်မာအနီး မုန်တိုင်း မရှိပါ'),(far?T((far.name?far.name+', ':'')+far.cat.toLowerCase()+', is '+far.km+' km away',catT(far.cat)+' '+(far.name||'')+' သည် ကီလိုမီတာ '+nm(far.km)+' အကွာတွင်'):ch?T('None expected in the Bay of Bengal for 7 days','ဘင်္ဂလားပင်လယ်အော်တွင် ၇ ရက်အတွင်း မမျှော်လင့်ပါ'):T('Bay of Bengal','ဘင်္ဂလားပင်လယ်အော်'))+src)}
+function tsRow(always){var t=OUT&&OUT.tsunami;if(!t)return null;var m=tsMM(),u='https://tsunami.incois.gov.in/TEWS/NTWCStatusSummary.jsp';
+  if(m)return extRow(u,'img/r-flood.webp',T('Tsunami threat · ','ဆူနာမီ အန္တရာယ် · ')+tsLevel(m.status),T('Move away from the coast. DMH via INCOIS · ','ကမ်းခြေမှ ဝေးရာသို့ ရွှေ့ပါ။ မိုးလေဝသ · ')+since(m.time),true);
+  var e=(t.events||[]).filter(function(x){return Date.now()-Date.parse(x.time)<864e5})[0];
+  if(e)return extRow(u,'img/s-flood.webp',T('Tsunami check · M ','ဆူနာမီ စစ်ဆေးမှု · ')+nm(e.mag.toFixed(1))+' '+e.place,T('No tsunami warning for Myanmar · INCOIS · ','မြန်မာအတွက် ဆူနာမီ သတိပေးချက် မရှိ · INCOIS · ')+since(e.time));
+  return always?extRow(u,'img/s-flood.webp',T('No tsunami threat','ဆူနာမီ အန္တရာယ် မရှိပါ'),T('Indian Ocean, last 24 hours · INCOIS · ','အိန္ဒိယသမုဒ္ဒရာ၊ နောက်ဆုံး ၂၄ နာရီ · INCOIS · ')+since(t.ok||OUT.checked)):null}
 function drawAcross(){
   var b=$('td-across');clear(b);var q=lastQuake(),R=regions(),dg=R?R.filter(function(x){return x.l>1}):[];
   if(dg.length)b.append(row('#safety','img/r-flood.webp',T('Warning · ','သတိပေးချက် · ')+dg.map(function(x){return regName(x.n)}).join(isMM()?'၊ ':', '),whyT(dg[0].why[0]||'').replace(/^Reported: |^သတင်း - /,''),true));
+  [tsRow(false),stormRow(false)].forEach(function(r){if(r)b.append(r)});
   if(q)b.append(row('#quakes','img/s-quake.webp',T('Earthquake · M ','ငလျင် · ')+nm(q.mag.toFixed(1)),q.where+' · '+since(q.time)+' · '+srcName(q)));
   else if(QK_T)b.append(row('#quakes','img/s-quake.webp',T('No strong earthquakes','ပြင်းထန်သော ငလျင် မရှိပါ'),T('Last 3 days, Myanmar and nearby · USGS, EMSC','နောက်ဆုံး ၃ ရက်၊ မြန်မာနှင့် အနီးတဝိုက်')));
   else b.append(ERR.qk?row('#quakes','img/s-quake.webp',T('Earthquakes','ငလျင်'),T("Couldn't load. Tap to open the earthquake page.",'ဖွင့်မရပါ။ ငလျင်စာမျက်နှာ ဖွင့်ရန် နှိပ်ပါ။')):skRow());
@@ -713,17 +728,33 @@ function wxArt(){var h=new Date(Date.now()+6.5*36e5).getUTCHours();return h>=5&&
 var WXIMG={sun:'w-clear-day',moon:'w-clear-night','pc-day':'w-partly','pc-night':'w-partly',cloud:'w-cloudy',fog:'w-haze',drizzle:'w-light-rain',rain:'w-light-rain',heavy:'w-rain',storm:'w-storm'};
 // Official warnings from Myanmar's weather department (DMH) issued in the last 24 hours.
 function dmhAge(x){return Date.now()-Date.parse(x.issued.replace(' ','T')+':00+06:30')}
-function official(){return dmhActive().filter(function(x){var a=dmhAge(x);return a>=-36e5&&a<864e5})}
+function official(){var o=dmhActive().filter(function(x){var a=dmhAge(x);return a>=-36e5&&a<864e5}),m=tsMM();if(m&&!o.some(function(x){return x.kind==='Tsunami'}))o.unshift(tsItem(m));return o}
+// A tsunami threat that Myanmar's DMH declared for Myanmar's coast (via INCOIS): counted as an official warning.
+function tsMM(){var m=OUT&&OUT.tsunami&&OUT.tsunami.myanmar;return m&&m.threat&&Date.now()-Date.parse(m.time)<12*36e5?m:null}
+function tsLevel(s){return T(s,s.replace(/Threat Level (\d)/i,function(a,n){return 'အန္တရာယ်အဆင့် '+nm(n)}))}
+function tsItem(m){var d=new Date(Date.parse(m.time)+6.5*36e5).toISOString();return {kind:'Tsunami',inc:1,title:T('Tsunami threat · ','ဆူနာမီ အန္တရာယ် · ')+tsLevel(m.status),body:T(m.comment||'Tsunami threat for Myanmar\'s coast.','မြန်မာကမ်းရိုးတန်းအတွက် ဆူနာမီ အန္တရာယ် ရှိသည်။ ကမ်းခြေမှ ဝေးရာသို့ ရွှေ့ပါ။'),issued:d.slice(0,10)+' '+d.slice(11,16),url:'https://tsunami.incois.gov.in/TEWS/NTWCStatusSummary.jsp'}}
+// A storm IMD tracks in the Bay of Bengal or Andaman Sea, or within 1,000 km of the coast, from an outlook under 30 hours old.
+function cyFresh(){var c=OUT&&OUT.cyclone;return c&&c.issued&&Date.now()-Date.parse(c.issued)<30*36e5?c:null}
+function cyNear(){var c=cyFresh(),x=c&&c.system;return x&&(x.bob||x.km<=1000)?x:null}
+// Highest chance IMD gives of a storm forming in the Bay of Bengal: [word index 0-3, first day it applies].
+function cyChance(){var c=cyFresh(),b=c&&c.bob;if(!b)return null;var top=0,day=-1;b.forEach(function(w,i){var k=CHANCE.indexOf(w);if(k>top){top=k;day=i}});return [top,day]}
+var CHANCE=['NIL','LOW','MODERATE','HIGH'],CHANCE_EN=['No','Low','Moderate','High'],CHANCE_MY=['မရှိ','နည်း','အလယ်အလတ်','များ'];
+var CAT_MY={'Depression':'ဒီပရက်ရှင်း','Deep Depression':'ပြင်းထန်သော ဒီပရက်ရှင်း','Cyclonic Storm':'ဆိုင်ကလုန်းမုန်တိုင်း','Severe Cyclonic Storm':'ပြင်းထန်သော ဆိုင်ကလုန်းမုန်တိုင်း','Very Severe Cyclonic Storm':'အလွန်ပြင်းထန်သော ဆိုင်ကလုန်းမုန်တိုင်း','Extremely Severe Cyclonic Storm':'အလွန်အမင်း ပြင်းထန်သော ဆိုင်ကလုန်းမုန်တိုင်း','Super Cyclonic Storm':'စူပါ ဆိုင်ကလုန်းမုန်တိုင်း'};
+function catT(c){return T(c,CAT_MY[c]||c)}
+function cyName(x){return x.name?T('Cyclone '+x.name,'ဆိုင်ကလုန်း '+x.name):catT(x.cat)}
+function dayWord(i){return T(i<1?'in the next 24 hours':'in '+i+'–'+(i+1)+' days','ရက် '+nm(i<1?1:(i+1))+' အတွင်း')}
 function lower1(s){return s.charAt(0).toLowerCase()+s.slice(1)}
 // One status for the town: ok (all clear), aw (be aware) or bad (warnings). Green only for all clear, red only for danger.
 function status(){
   var town=cn(city),off=official(),al=WX?wxAlerts():[],fi=WX?fireLevel(WX.hourly,nowIdx(WX)):0,warn=[],watch=[];
   off.forEach(function(x){warn.push(x.body||x.title)});
   var tm=function(x){return isMM()&&window.PD_TR?nm(PD_TR(x)):x};al.forEach(function(x){if(x.l>1)warn.push(tm(x.msg));else if(x.l===1)watch.push(isMM()?x.mm+' - '+tm(x.msg):x.en+': '+lower1(x.msg))});
+  var cy=cyNear(),ch=cyChance();if(cy)watch.push(T(cyName(cy)+' is '+cy.km+' km from '+cy.near+' (IMD). Follow DMH warnings',cyName(cy)+' သည် '+cn(cy.near)+' မှ ကီလိုမီတာ '+nm(cy.km)+' အကွာတွင် ရှိသည်။ မိုးလေဝသ သတိပေးချက်များကို လိုက်နာပါ'));
+  else if(ch&&ch[0]>=2&&ch[1]<3)watch.push(T(CHANCE_EN[ch[0]]+' chance of a storm forming in the Bay of Bengal '+dayWord(ch[1])+' (IMD)','ဘင်္ဂလားပင်လယ်အော်တွင် '+dayWord(ch[1])+' မုန်တိုင်းဖြစ်နိုင်ခြေ '+CHANCE_MY[ch[0]]+' (IMD)'));
   if(fi>=4)warn.push(T('Extreme fire danger. Do not burn anything outdoors.','မီးဘေးအန္တရာယ် အလွန်မြင့်'));else if(fi>=3)watch.push(T('Very high fire danger. Avoid open burning.','မီးဘေးအန္တရာယ် မြင့်'));
   var air=AQ?T('Air: '+aqiWord(AQ.current.us_aqi)+'.','လေထု - '+({Good:'ကောင်း',Moderate:'အသင့်အတင့်'}[aqiWord(AQ.current.us_aqi)]||aqiWord(AQ.current.us_aqi))+'။'):'';
   if(warn.length)return {k:'bad',n:warn.length,off:off,title:T(warn.length+(warn.length===1?' warning for ':' warnings for ')+town,cn(city)+'အတွက် သတိပေးချက် '+nm(warn.length)+' ခု'),text:warn.slice(0,2).map(function(x){return /[.။]$/.test(x)?x:x+'.'}).join(' ')};
-  if(watch.length)return {k:'aw',n:0,off:off,title:T('Be aware in '+town,cn(city)+'တွင် သတိထားရန်'),text:watch.slice(0,2).join('. ')+'.'};
+  if(watch.length)return {k:'aw',n:0,off:off,title:T('Be aware in '+town,cn(city)+'တွင် သတိထားရန်'),text:watch.slice(0,2).map(function(x){return x.replace(/[.။]\s*$/,'')}).join(isMM()?'။ ':'. ')+(isMM()?'။':'.')};
   return {k:'ok',n:0,off:off,title:T('All clear in '+town,cn(city)+'တွင် သတိပေးချက် မရှိပါ'),text:T('No storm, flood, fire or heat warning.','မုန်တိုင်း၊ ရေကြီး၊ မီး၊ အပူလွန် သတိပေးချက် မရှိပါ။')+(air?' '+air:'')};
 }
 var CHECK='<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.8"/>';
@@ -769,6 +800,7 @@ var DEMO=/[?&]demo=warning\b/.test(location.search);
 function demoDmh(j){if(!DEMO)return j;var t=new Date(Date.now()+6.5*36e5-40*6e4).toISOString().slice(0,16).replace('T',' ');
   j=j||{items:[]};j.items=[{kind:'Cyclone',title:'Cyclone watch · Bay of Bengal',body:'Heavy rain from Thursday night, strong wind on the coast',issued:t,active:true,url:'https://www.moezala.gov.mm/en/cyclone-warning'}].concat(j.items.filter(function(x){return x.kind!=='Cyclone'}));return j}
 function demoRisk(j){if(!DEMO||!j)return j;j.regions.Yangon={level:2,why:['Official cyclone warning','Heavy rain forecast, 60 mm in a day']};j.regions.Ayeyarwady={level:2,why:['Flood risk in low-lying towns, from Friday']};j.regions.Bago={level:1,why:['Heavy rain forecast']};j.regions.Mon={level:1,why:['Strong wind on the coast']};['Kachin','Shan'].forEach(function(n){j.regions[n]={level:0,why:[]}});return j}
+function demoOut(j){if(!DEMO)return j;j=j||{};j.cyclone={src:'IMD',kind:'advisory',issued:new Date(Date.now()-2*36e5).toISOString(),ok:new Date().toISOString(),system:{title:'Cyclonic Storm Mocha over Southeast Bay of Bengal',cat:'Cyclonic Storm',name:'Mocha',lat:15.2,lon:91.8,km:420,near:'Pathein',bob:true}};return j}
 function demoWx(){if(!DEMO||!WX)return;var c=WX.current;c.weather_code=65;c.temperature_2m=26;c.apparent_temperature=28;c.wind_speed_10m=45;c.wind_gusts_10m=80;c._obs=null;WX.hourly.precipitation_probability=WX.hourly.precipitation_probability.map(function(){return 90});WX.daily.precipitation_sum[0]=60}
 /* Share today's brief: one 1080×1350 picture (always the dark theme) for Viber and Telegram family groups. */
 var BC={bg:'#140D09',card:'#21170F',card2:'#2B1F15',ink:'#F3E9D6',soft:'#C2B293',gold:'#DDB35A',hi:'#F6DE9A',line:'#3A2C1E',jade:'#5CC4AA',red:'#FF9C84',okbg:'#16251F',badbg:'#3A1A14',awbg:'#2E2312'};
@@ -855,10 +887,11 @@ function drawSafety(){
   else R.forEach(function(x){var d=el('details',x.l>1?'dg':'aw'),su=el('summary',null,regName(x.n)+' · '+(x.l>1?T('Warning','သတိပေးချက်'):T('Be aware','သတိထားရန်')));var ul=el('ul');x.why.forEach(function(y){ul.append(el('li',null,whyT(y)))});if(!x.why.length)ul.append(el('li',null,T('See the danger map below.','အောက်ရှိ မြေပုံကို ကြည့်ပါ။')));d.append(su,ul);rg.append(d)});
   $('sf-mapbtn').onclick=function(){$('sf-map').scrollIntoView({block:'start'})};
   var hz=$('sf-haz');clear(hz);
-  st.off.forEach(function(x){hz.append(row('#safety','img/'+(DMHIMG[x.kind]||'r-bell')+'.webp',x.title,T('DMH official warning · ','မိုးလေဝသ တရားဝင် · ')+since(Date.now()-dmhAge(x)),true))});
+  st.off.forEach(function(x){if(x.inc)return;hz.append(row('#safety','img/'+(DMHIMG[x.kind]||'r-bell')+'.webp',x.title,T('DMH official warning · ','မိုးလေဝသ တရားဝင် · ')+since(Date.now()-dmhAge(x)),true))});
   var q=lastQuake();
   if(q)hz.append(row('#quakes','img/s-quake.webp',T('Earthquake · M ','ငလျင် · ')+nm(q.mag.toFixed(1)),q.where+' · '+since(q.time)+' · '+srcName(q)));
   else hz.append(ERR.qk&&!QK_T?row('#quakes','img/s-quake.webp',T('Earthquakes','ငလျင်'),T("Couldn't load. Tap to open the earthquake page.",'ဖွင့်မရပါ။ ငလျင်စာမျက်နှာ ဖွင့်ရန် နှိပ်ပါ။')):QK_T?row('#quakes','img/s-quake.webp',T('Earthquakes','ငလျင်'),T('No strong earthquakes in the last 3 days · USGS, EMSC','နောက်ဆုံး ၃ ရက် ပြင်းထန်သော ငလျင် မရှိ')):skRow());
+  [tsRow(true),stormRow(true)].forEach(function(r){if(r)hz.append(r)});
   hz.append(!WX&&ERR.wx?errBox("Weather couldn't load.",'ရာသီဥတု ဖွင့်မရပါ။',function(){ERR.wx=0;loadWx()}):WX?row('#weather','img/s-cyclone.webp',T('Weather · 7 days','ရာသီဥတု · ၇ ရက်'),town+' · '+wxSrcLine()):skRow());
   var hot=HS?HS.points.filter(function(p){return p[2]}).length:null,hr=row('#safety','img/s-fire.webp',T('Fire hotspots','မီးပွင့်ရာနေရာများ'),HS?T(hot+' heat detections in Myanmar · NASA FIRMS · '+HS.date,'မြန်မာတွင် '+nm(hot)+' နေရာ · NASA FIRMS · '+nm(HS.date)):T('Satellite map · NASA FIRMS','ဂြိုဟ်တုမြေပုံ · NASA FIRMS'));
   hr.onclick=function(e){e.preventDefault();var h=$('hot-holder')||$('sf-map');h.scrollIntoView({block:'start'})};hz.append(hr);
@@ -1004,7 +1037,8 @@ function renderSaved(){
 document.addEventListener('pd-saved',function(){if(view==='news'&&NCHIP==='saved')renderNews()});
 var SOURCES=[['Weather','ရာသီဥတု','Open-Meteo forecast for every town. Live readings from 57 Myanmar weather stations (Department of Meteorology and Hydrology, through Ogimet) and from airports. Official warnings from the Department of Meteorology and Hydrology. Satellite rain from NASA GPM. Storm alerts from GDACS.'],
  ['Earthquakes','ငလျင်','USGS, EMSC, GEOFON and the China Earthquake Networks Center (CENC, through Wolfx), checked every minute. India\'s National Center for Seismology and Myanmar\'s Department of Meteorology and Hydrology, checked every 15 minutes. All are merged, so one earthquake is shown once with every source that reported it.'],
- ['News','သတင်း','BBC, BBC News မြန်မာ, Reuters and AP through Google News, The Irrawaddy and ဧရာဝတီ, Myanmar Now, DVB, BNI, Shan News, Global New Light of Myanmar, Al Jazeera, The Guardian, NPR, DW, France 24, CNA, The Diplomat, CNBC, MarketWatch, Investing.com, Politico, The Hill, TechCrunch, The Verge, Wired, Ars Technica, Engadget, MIT Technology Review, BBC Sport, Sky Sports and CBS Sports.'],
+ ['News','သတင်း','BBC, BBC News မြန်မာ, Reuters and AP through Google News, The Irrawaddy and ဧရာဝတီ, Myanmar Now, DVB, Frontier Myanmar and Eleven Media through Google News, BNI, Shan News, Global New Light of Myanmar, Al Jazeera, The Guardian, NPR, DW, France 24, CNA, The Diplomat, CNBC, MarketWatch, Investing.com, Politico, The Hill, TechCrunch, The Verge, Wired, Ars Technica, Engadget, MIT Technology Review, BBC Sport, Sky Sports and CBS Sports.'],
+ ['Storms and tsunami','မုန်တိုင်းနှင့် ဆူနာမီ','Bay of Bengal storm outlooks and cyclone advisories from India\'s cyclone centre (IMD RSMC New Delhi, the official centre for the region). Tsunami checks from India\'s tsunami centre (INCOIS, the Indian Ocean provider for Myanmar), including the threat level Myanmar\'s Department of Meteorology and Hydrology declares for its coast. Checked every 15 minutes.'],
  ['Prices','ဈေးနှုန်း','Central Bank of Myanmar reference rates, world gold and Brent oil prices, and Yangon market and fuel prices entered by hand each week.'],
  ['Fire and danger map','မီးနှင့် အန္တရာယ်မြေပုံ','NASA FIRMS heat detections. The danger map combines the forecast, earthquakes, official warnings, fire hotspots and disaster reports in the news.'],
  ['El Niño','အယ်လ်နီညို','NOAA weekly sea temperature readings.'],
@@ -1028,13 +1062,13 @@ function emergencySteps(){var w=el('div','do-grid');DO.forEach(function(x,n){var
 function quakeWeeks(){var rows=[],now=Date.now(),lab=['This week','1 week ago','2 weeks ago','3 weeks ago'];for(var i=3;i>=0;i--){var a=now-(i+1)*6048e5,z=now-i*6048e5,l=QK.filter(function(q){return q.mm&&q.time>a&&q.time<=z});rows.push([lab[i],l.length,l.some(function(q){return q.mag>=5})?'hot':''])}return rows}
 
 
-pullQuakes(true);setInterval(pullQuakes,6e4);get('data/hotspots.json').then(function(j){HS=j;if(view==='safety')renderSafety()}).catch(function(){});loadAir();loadRiver();loadDmh();loadRisk();loadStations();setInterval(loadStations,9e5);setInterval(loadRisk,9e5);setInterval(loadAir,18e5);setInterval(loadDmh,6e5);
+pullQuakes(true);setInterval(pullQuakes,6e4);get('data/hotspots.json').then(function(j){HS=j;if(view==='safety')renderSafety()}).catch(function(){});loadAir();loadRiver();loadDmh();loadOutlook();setInterval(loadOutlook,9e5);loadRisk();loadStations();setInterval(loadStations,9e5);setInterval(loadRisk,9e5);setInterval(loadAir,18e5);setInterval(loadDmh,6e5);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(function(){});
 function netState(){var o=$('offline');o.hidden=navigator.onLine;if(!navigator.onLine)o.textContent=LIVE?T("You're offline. Showing news from "+mmClock(Date.parse(LIVE.updated))+'.','အင်တာနက် မရှိပါ။ '+mmClock(Date.parse(LIVE.updated))+' က သတင်းများကို ပြထားသည်။'):T("You're offline. Showing what was saved on this phone.",'အင်တာနက် မရှိပါ။ ဤဖုန်းတွင် သိမ်းထားသည်ကို ပြထားသည်။')}addEventListener('online',netState);addEventListener('offline',netState);netState();
 get('data/enso.json').then(function(d){ENSO=d;renderHome();if(view==='enso')renderEnso(d)}).catch(function(){});
 renderDateline();renderDay();renderNotes();route();loadWx();
 setInterval(loadWx,3e5);loadObs();setInterval(loadObs,3e5);setInterval(drawNotes,3e4);
-get('data/edition.json').then(function(j){E=j;renderEdition();route();pullLive();pullMarkets();checkVersion();addEventListener('hashchange',function(){route(true)});setInterval(pullLive,3e5);setInterval(pullMarkets,3e5);setInterval(checkVersion,3e5);document.addEventListener('visibilitychange',function(){if(!document.hidden){loadObs();loadDmh();checkVersion();pullMarkets();pullLive();loadWx()}})}).catch(function(){ERR.ed=1;route();pullLive();addEventListener('hashchange',function(){route(true)});setInterval(pullLive,3e5);renderHome()});
+get('data/edition.json').then(function(j){E=j;renderEdition();route();pullLive();pullMarkets();checkVersion();addEventListener('hashchange',function(){route(true)});setInterval(pullLive,3e5);setInterval(pullMarkets,3e5);setInterval(checkVersion,3e5);document.addEventListener('visibilitychange',function(){if(!document.hidden){loadObs();loadDmh();loadOutlook();checkVersion();pullMarkets();pullLive();loadWx()}})}).catch(function(){ERR.ed=1;route();pullLive();addEventListener('hashchange',function(){route(true)});setInterval(pullLive,3e5);renderHome()});
 addEventListener('load',function(){scrollTo(0,0);setTimeout(function(){ZG=PX.zawgyiCheck();if(ZG&&view==='home')renderHome()},2500)});
 PX.intro();(function(){var q=new URLSearchParams(location.search).get('q');if(q)setTimeout(function(){openSearch(q.slice(0,60))},400)})();
 /* Phone alert settings: choose which alerts and which cities */
