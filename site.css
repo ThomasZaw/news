@@ -636,3 +636,8 @@ html[lang=my] .p-wx .p-lab{position:relative;z-index:1}
 html[lang=my] .p-h1,html[lang=my] .p-vh h2,html[lang=my] .p-sect>h2{line-height:1.45}
 html[lang=my] .p-hl{line-height:1.6}
 html[lang=my] .p-badge{height:auto;min-height:1.35rem;line-height:1.5;padding:0 5px;font-size:.75rem}
+/* T10 · Share sheet */
+.p-brief{display:block;width:100%;max-width:340px;height:auto;margin:4px auto 0;border-radius:16px;border:1px solid var(--line)}
+.p-shacts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.p-shacts .p-pri{flex:1 1 100%}.p-shacts .p-sec{flex:1}
+.p-viber{background:#6A55E8;color:#fff}
+dialog.p-sheet .sheet-b{padding:14px 16px 18px;overflow:auto}

@@ -18,7 +18,7 @@ Check command for every task unless stated: `python -m http.server 8080`, then o
 | [x] T7 | **Life tab.** Calendar card + next 3 holidays from `data/holidays.json`, prices table with sources and "Not updated" state, Learn cards from `data/edition.json`, Burmese birthday link. | `#admin` price entry still updates the table |
 | [x] T8 | **Alerts tab.** 3-step layout on top of existing push code; "Alerts are on / Turn off" state; iPhone note. | Subscribe and unsubscribe still work on Android Chrome; settings saved as before |
 | [x] T9 | **Burmese mode.** Move all UI strings to `lib/i18n.js` (EN + MY), language button, Burmese font + line height, Burmese numerals, remembered choice. **Thiha proofreads.** | No English UI label left in Burmese mode; no clipped text at all 4 text sizes |
-| [ ] T10 | **Share today's brief.** Sheet + canvas image 1080×1350, Web Share with file, download fallback, copy link. | Image correct in EN and MY; shares to Viber on an Android phone |
+| [x] T10 | **Share today's brief.** Sheet + canvas image 1080×1350, Web Share with file, download fallback, copy link. | Image correct in EN and MY; shares to Viber on an Android phone |
 | [ ] T11 | **PC/iPad layout.** 2 columns ≥ 768 px, left rail ≥ 1024 px (UIUX §9). | Clean at 768, 1024, 1280, 1440 px |
 | [ ] T12 | **States.** Loading placeholders, error + retry, offline strip, empty, stale (UIUX §10). | Throttle to "Slow 3G" and go offline in DevTools: no blank or broken blocks |
 | [ ] T13 | **Service worker.** Cache `parabaik-v3`, add new shell files (`img/*`, new fonts). Keep `/sw.js` path, scope and push handlers unchanged. | Existing subscription still receives a test push after update |

@@ -133,108 +133,117 @@ Parts in `{…}` are filled in at run time (numbers, town, time).
 | app.js:747 | DMH official warning ·  | မိုးလေဝသ တရားဝင်သတိပေးချက် ·  |
 | app.js:748 | Details | အသေးစိတ် |
 | app.js:749 | {st.n} warnings | {nm(st.n)} သတိပေးချက် |
-| app.js:757 | The shareable picture arrives in a later step. | မကြာမီ ရရှိမည် |
-| app.js:761 | Very strong | အလွန်ပြင်း |
-| app.js:761 | Strong | ပြင်း |
-| app.js:761 | Moderate | အသင့်အတင့် |
-| app.js:761 | Weak | အားနည်း |
-| app.js:762 | El Niño ·  | အယ်လ်နီညို ·  |
-| app.js:762 |  · hotter, drier months ahead |  · ပိုပူပြီး ပိုခြောက်သွေ့မည့် လများ |
-| app.js:763 | La Niña ·  | လာနီညာ ·  |
-| app.js:763 |  · wetter months ahead |  · မိုးပိုများမည့် လများ |
-| app.js:764 | El Niño · neutral | အယ်လ်နီညို · ပုံမှန် |
-| app.js:764 | No strong push either way | သိသာသော သက်ရောက်မှု မရှိ |
-| app.js:778 |  Checked {since(RISK.updated)}. |  {since(RISK.updated)} စစ်ဆေးထား။ |
-| app.js:779 | No danger warnings for {town} | {town}အတွက် အန္တရာယ် သတိပေးချက် မရှိပါ |
-| app.js:780 | {aw+(aw===1?} region is{:} regions are{)} on "be aware". | ဒေသ {nm(aw)} ခု သတိထားရန်။ |
-| app.js:780 | No region is on alert. | သတိပေးထားသော ဒေသ မရှိပါ။ |
-| app.js:784 | No state or region has a warning right now. | သတိပေးထားသော ပြည်နယ်/တိုင်း မရှိပါ။ |
-| app.js:785 | Warning | သတိပေးချက် |
-| app.js:785 | Be aware | သတိထားရန် |
-| app.js:785 | See the danger map below. | အောက်ရှိ မြေပုံကို ကြည့်ပါ။ |
-| app.js:788 | DMH official warning ·  | မိုးလေဝသ တရားဝင် ·  |
-| app.js:791 | Earthquakes | ငလျင် |
-| app.js:791 | No strong earthquakes in the last 3 days · USGS, EMSC | နောက်ဆုံး ၃ ရက် ပြင်းထန်သော ငလျင် မရှိ |
-| app.js:792 | Weather · 7 days | ရာသီဥတု · ၇ ရက် |
-| app.js:793 | Fire hotspots | မီးပွင့်ရာနေရာများ |
-| app.js:793 | {hot} heat detections in Myanmar · NASA FIRMS · {HS.date} | မြန်မာတွင် {nm(hot)} နေရာ · NASA FIRMS · {nm(HS.date)} |
-| app.js:793 | Satellite map · NASA FIRMS | ဂြိုဟ်တုမြေပုံ · NASA FIRMS |
-| app.js:795 | Air ·  | လေထု ·  |
-| app.js:795 | Index {v} in {town} · Open-Meteo | ညွှန်းကိန်း {nm(v)} · Open-Meteo |
-| app.js:809 | {WDN[w]} | {tr(WDN[w])}နေ့ |
-| app.js:813 | Public holidays:  | ရုံးပိတ်ရက်များ -  |
-| app.js:813 | official list | တရားဝင်စာရင်း |
-| app.js:813 | calculated | တွက်ချက်ထား |
-| app.js:815 | No price | ဈေးနှုန်း မရှိ |
-| app.js:816 | Loading prices | ဈေးနှုန်းများ ဖွင့်နေသည် |
-| app.js:818 | Word of the day | ယနေ့ စကားလုံး |
-| app.js:820 | {E.history.label} | {E.history.label===}On this day{?}ဒီနေ့ သမိုင်းတွင်{:}ဤလ သမိုင်းတွင် |
-| app.js:820 | Source:  | ရင်းမြစ် -  |
-| app.js:822 | Your Burmese birthday | သင့် မြန်မာ မွေးနေ့ |
-| app.js:822 | Find your birth weekday and planet | မွေးနေ့ နံနှင့် ဂြိုဟ် ရှာရန် |
-| app.js:830 | Saved on this phone. Turn on alerts to start getting them. | ဤဖုန်းတွင် သိမ်းပြီး။ သတိပေးချက် ဖွင့်ပါ။ |
-| app.js:831 | Saving | သိမ်းနေသည် |
-| app.js:831 | Saved. | သိမ်းပြီး။ |
-| app.js:832 | Alerts are on for this phone | ဤဖုန်းတွင် သတိပေးချက် ဖွင့်ထားသည် |
-| app.js:832 | Changes below save straight away. | ပြောင်းလဲမှုများ ချက်ချင်း သိမ်းသည်။ |
-| app.js:835 | Your town | သင့်မြို့ |
-| app.js:838 | All of Myanmar | မြန်မာတစ်နိုင်ငံလုံး |
-| app.js:839 | Other town… | အခြားမြို့… |
-| app.js:840 | Choose a town | မြို့ ရွေးပါ |
-| app.js:841 | Weather alerts are for this town. Earthquakes and official warnings cover all of Myanmar. | ရာသီဥတု သတိပေးချက်များမှာ ဤမြို့အတွက်သာ။ ငလျင်နှင့် တရားဝင် သတိပေးချက်များမှာ တစ်နိုင်ငံလုံး။ |
-| app.js:843 | What to alert you about | ဘာအကြောင်း သတိပေးမလဲ |
-| app.js:845 | In or near Myanmar, magnitude 4 and above | မြန်မာနှင့် အနီး၊ ပြင်းအား ၄ နှင့်အထက် |
-| app.js:846 | Strong earthquakes only | ပြင်းထန်သော ငလျင်သာ |
-| app.js:846 | Magnitude 5 and above | ပြင်းအား ၅ နှင့်အထက် |
-| app.js:847 | Storms and floods | မုန်တိုင်းနှင့် ရေကြီး |
-| app.js:847 | Official warnings from Myanmar's weather department | မိုးလေဝသဌာန၏ တရားဝင် သတိပေးချက် |
-| app.js:848 | Weather in your town | သင့်မြို့ ရာသီဥတု |
-| app.js:848 | Heavy rain, strong wind and extreme heat | မိုးသည်း၊ လေပြင်း၊ အပူလွန် |
-| app.js:849 | Breaking news | သတင်းထူး |
-| app.js:849 | Major stories only, at most a few a day | အရေးကြီးသတင်းသာ၊ တစ်နေ့ အနည်းငယ် |
-| app.js:852 | Quiet at night | ညဘက် တိတ်ဆိတ် |
-| app.js:852 | 10 pm to 6 am | ည ၁၀ နာရီ မှ မနက် ၆ နာရီ |
-| app.js:852 | Official warnings and earthquakes of 5 and above still come through | တရားဝင် သတိပေးချက်နှင့် ပြင်းအား ၅ အထက် ငလျင်များ ဆက်ရောက်မည် |
-| app.js:855 | Turn on alerts | သတိပေးချက် ဖွင့်ရန် |
-| app.js:855 | Asking your browser | ဘရောက်ဇာကို မေးနေသည် |
-| app.js:855 | Alerts are on. | သတိပေးချက် ဖွင့်ပြီး |
-| app.js:856 | Send a test alert | စမ်းသပ် သတိပေးချက် ပို့ရန် |
-| app.js:856 | Turn off | ပိတ်ရန် |
-| app.js:857 | Sending | ပို့နေသည် |
-| app.js:857 | Sent. It should arrive in a few seconds. | ပို့ပြီး။ စက္ကန့်အနည်းငယ်အတွင်း ရောက်မည်။ |
-| app.js:858 | Alerts are off. | သတိပေးချက် ပိတ်ပြီး |
-| app.js:858 | Could not turn off. Try again. | ပိတ်၍ မရပါ။ ထပ်စမ်းပါ။ |
-| app.js:859 | Alerts are blocked | သတိပေးချက် ပိတ်ဆို့ထားသည် |
-| app.js:859 | Add to Home Screen first | ပင်မစာမျက်နှာသို့ အရင်ထည့်ပါ |
-| app.js:859 | This browser cannot get alerts | ဤဘရောက်ဇာ မရနိုင်ပါ |
-| app.js:860 | Allow notifications for this site in your browser or phone settings, then come back. | ဆက်တင်တွင် ဤဆိုက်အတွက် အသိပေးချက် ခွင့်ပြုပါ။ |
-| app.js:860 | On iPhone and iPad: tap Share, then "Add to Home Screen", and open Parabaik from there. | iPhone/iPad တွင် Share ကိုနှိပ်ပြီး "Add to Home Screen" ကို ရွေးပါ။ |
-| app.js:860 | Try Chrome, Edge, Firefox or Safari on a recent phone. | Chrome, Edge, Firefox သို့မဟုတ် Safari ကို သုံးပါ။ |
-| app.js:862 | On iPhone: tap Share, then "Add to Home Screen" first. Alerts work from the home-screen icon. | iPhone တွင် Share ကိုနှိပ်ပြီး "Add to Home Screen" ကို အရင်ရွေးပါ။ ပင်မမျက်နှာပြင် အိုင်ကွန်မှ သတိပေးချက် ရနိုင်သည်။ |
-| app.js:874 | Your town is now {cn(city)}. | သင့်မြို့ကို {cn(city)} အဖြစ် သတ်မှတ်ပြီး |
-| app.js:879 | Type a town name | မြို့အမည် ရိုက်ပါ |
-| app.js:879 | Find your town | မြို့ရှာရန် |
-| app.js:883 | No town with that name. Try the nearest larger town. | ထိုအမည်ဖြင့် မြို့မတွေ့ပါ။ |
-| app.js:885 | Weather, warnings and the daily summary will follow this town. | ရာသီဥတုနှင့် သတိပေးချက်များကို ဤမြို့အတွက် ပြပါမည်။ |
-| app.js:890 | News, a town, an earthquake, a holiday | သတင်း၊ မြို့၊ ငလျင်၊ ရုံးပိတ်ရက် |
-| app.js:890 | Search | ရှာဖွေရန် |
-| app.js:894 | Type two or more letters. Try a town like Lashio, a topic like fuel, or a holiday like Thingyan. | စာလုံးနှစ်လုံးနှင့်အထက် ရိုက်ပါ။ |
-| app.js:914 | Used for weather, warnings and the daily summary | ရာသီဥတုနှင့် သတိပေးချက်များအတွက် |
-| app.js:917 | Switch to light | အလင်းသို့ပြောင်း |
-| app.js:917 | Switch to dark | အမှောင်သို့ပြောင်း |
-| app.js:918 | Low-data mode | ဒေတာချွေတာမုဒ် |
-| app.js:919 | Low-data mode is on. Photos are smaller and maps wait until you ask. | ဒေတာချွေတာမုဒ် ဖွင့်ထားသည် |
-| app.js:919 | Low-data mode is off. | ဒေတာချွေတာမုဒ် ပိတ်ထားသည် |
-| app.js:920 | Smaller photos, and maps load only when you tap. Good for slow or costly mobile data. | ဓာတ်ပုံအသေးနှင့် မြေပုံကို နှိပ်မှသာ ဖွင့်မည် |
-| app.js:922 | Burmese text looks broken? | မြန်မာစာ မမှန်မကန် ပေါ်နေပါသလား |
-| app.js:923 | Support Parabaik Daily | ပုရပိုက်ကို ပံ့ပိုးရန် |
-| app.js:923 | Copy number | နံပါတ်ကူး |
-| app.js:923 | KPay number copied | နံပါတ်ကူးပြီး |
-| app.js:923 | I've sent a donation | လှူဒါန်းပြီးပါပြီ |
-| app.js:932 | Saved on this device only. The link opens the story on the outlet's own site. | ဤစက်ပေါ်တွင်သာ သိမ်းထားပါသည်။ |
-| app.js:963 | You are offline. Showing the last saved update{(LIVE?}, from {ago(LIVE.updated)} ago{:}{)}. | အင်တာနက်မရှိပါ။ နောက်ဆုံးသိမ်းထားသည့် အချက်အလက်ကို ပြထားသည်။ |
-| app.js:996 | Saved on this device. | ဤစက်တွင် သိမ်းပြီး |
-| app.js:997 | Alert settings saved. | သတိပေးချက်ဆက်တင် သိမ်းပြီး |
+| app.js:769 | High {Math.round(WX.daily.temperatur}° | အမြင့်ဆုံး {nm(Math.round(WX.daily.tempera}° |
+| app.js:787 | TOP NEWS | ထိပ်တန်း သတင်း |
+| app.js:797 | Preview of the picture that will be shared | မျှဝေမည့်ပုံ နမူနာ |
+| app.js:800 | Picture saved. Open Viber or Telegram and send it from your photos. | ပုံ သိမ်းပြီး။ Viber သို့မဟုတ် Telegram ကိုဖွင့်ပြီး ဓာတ်ပုံများထဲမှ ပို့ပါ။ |
+| app.js:801 | Share to Viber or Telegram | Viber / Telegram သို့ ပို့ရန် |
+| app.js:802 | Today's brief · Parabaik Daily | ယနေ့ အကျဉ်းချုပ် · Parabaik Daily |
+| app.js:803 | Shared. | ပို့ပြီး။ |
+| app.js:804 | Save picture | ပုံ သိမ်းရန် |
+| app.js:805 | Copy link | လင့်ခ် ကူးရန် |
+| app.js:805 | Link copied. | လင့်ခ် ကူးပြီး။ |
+| app.js:814 | Very strong | အလွန်ပြင်း |
+| app.js:814 | Strong | ပြင်း |
+| app.js:814 | Moderate | အသင့်အတင့် |
+| app.js:814 | Weak | အားနည်း |
+| app.js:815 | El Niño ·  | အယ်လ်နီညို ·  |
+| app.js:815 |  · hotter, drier months ahead |  · ပိုပူပြီး ပိုခြောက်သွေ့မည့် လများ |
+| app.js:816 | La Niña ·  | လာနီညာ ·  |
+| app.js:816 |  · wetter months ahead |  · မိုးပိုများမည့် လများ |
+| app.js:817 | El Niño · neutral | အယ်လ်နီညို · ပုံမှန် |
+| app.js:817 | No strong push either way | သိသာသော သက်ရောက်မှု မရှိ |
+| app.js:831 |  Checked {since(RISK.updated)}. |  {since(RISK.updated)} စစ်ဆေးထား။ |
+| app.js:832 | No danger warnings for {town} | {town}အတွက် အန္တရာယ် သတိပေးချက် မရှိပါ |
+| app.js:833 | {aw+(aw===1?} region is{:} regions are{)} on "be aware". | ဒေသ {nm(aw)} ခု သတိထားရန်။ |
+| app.js:833 | No region is on alert. | သတိပေးထားသော ဒေသ မရှိပါ။ |
+| app.js:837 | No state or region has a warning right now. | သတိပေးထားသော ပြည်နယ်/တိုင်း မရှိပါ။ |
+| app.js:838 | Warning | သတိပေးချက် |
+| app.js:838 | Be aware | သတိထားရန် |
+| app.js:838 | See the danger map below. | အောက်ရှိ မြေပုံကို ကြည့်ပါ။ |
+| app.js:841 | DMH official warning ·  | မိုးလေဝသ တရားဝင် ·  |
+| app.js:844 | Earthquakes | ငလျင် |
+| app.js:844 | No strong earthquakes in the last 3 days · USGS, EMSC | နောက်ဆုံး ၃ ရက် ပြင်းထန်သော ငလျင် မရှိ |
+| app.js:845 | Weather · 7 days | ရာသီဥတု · ၇ ရက် |
+| app.js:846 | Fire hotspots | မီးပွင့်ရာနေရာများ |
+| app.js:846 | {hot} heat detections in Myanmar · NASA FIRMS · {HS.date} | မြန်မာတွင် {nm(hot)} နေရာ · NASA FIRMS · {nm(HS.date)} |
+| app.js:846 | Satellite map · NASA FIRMS | ဂြိုဟ်တုမြေပုံ · NASA FIRMS |
+| app.js:848 | Air ·  | လေထု ·  |
+| app.js:848 | Index {v} in {town} · Open-Meteo | ညွှန်းကိန်း {nm(v)} · Open-Meteo |
+| app.js:862 | {WDN[w]} | {tr(WDN[w])}နေ့ |
+| app.js:866 | Public holidays:  | ရုံးပိတ်ရက်များ -  |
+| app.js:866 | official list | တရားဝင်စာရင်း |
+| app.js:866 | calculated | တွက်ချက်ထား |
+| app.js:868 | No price | ဈေးနှုန်း မရှိ |
+| app.js:869 | Loading prices | ဈေးနှုန်းများ ဖွင့်နေသည် |
+| app.js:871 | Word of the day | ယနေ့ စကားလုံး |
+| app.js:873 | {E.history.label} | {E.history.label===}On this day{?}ဒီနေ့ သမိုင်းတွင်{:}ဤလ သမိုင်းတွင် |
+| app.js:873 | Source:  | ရင်းမြစ် -  |
+| app.js:875 | Your Burmese birthday | သင့် မြန်မာ မွေးနေ့ |
+| app.js:875 | Find your birth weekday and planet | မွေးနေ့ နံနှင့် ဂြိုဟ် ရှာရန် |
+| app.js:883 | Saved on this phone. Turn on alerts to start getting them. | ဤဖုန်းတွင် သိမ်းပြီး။ သတိပေးချက် ဖွင့်ပါ။ |
+| app.js:884 | Saving | သိမ်းနေသည် |
+| app.js:884 | Saved. | သိမ်းပြီး။ |
+| app.js:885 | Alerts are on for this phone | ဤဖုန်းတွင် သတိပေးချက် ဖွင့်ထားသည် |
+| app.js:885 | Changes below save straight away. | ပြောင်းလဲမှုများ ချက်ချင်း သိမ်းသည်။ |
+| app.js:888 | Your town | သင့်မြို့ |
+| app.js:891 | All of Myanmar | မြန်မာတစ်နိုင်ငံလုံး |
+| app.js:892 | Other town… | အခြားမြို့… |
+| app.js:893 | Choose a town | မြို့ ရွေးပါ |
+| app.js:894 | Weather alerts are for this town. Earthquakes and official warnings cover all of Myanmar. | ရာသီဥတု သတိပေးချက်များမှာ ဤမြို့အတွက်သာ။ ငလျင်နှင့် တရားဝင် သတိပေးချက်များမှာ တစ်နိုင်ငံလုံး။ |
+| app.js:896 | What to alert you about | ဘာအကြောင်း သတိပေးမလဲ |
+| app.js:898 | In or near Myanmar, magnitude 4 and above | မြန်မာနှင့် အနီး၊ ပြင်းအား ၄ နှင့်အထက် |
+| app.js:899 | Strong earthquakes only | ပြင်းထန်သော ငလျင်သာ |
+| app.js:899 | Magnitude 5 and above | ပြင်းအား ၅ နှင့်အထက် |
+| app.js:900 | Storms and floods | မုန်တိုင်းနှင့် ရေကြီး |
+| app.js:900 | Official warnings from Myanmar's weather department | မိုးလေဝသဌာန၏ တရားဝင် သတိပေးချက် |
+| app.js:901 | Weather in your town | သင့်မြို့ ရာသီဥတု |
+| app.js:901 | Heavy rain, strong wind and extreme heat | မိုးသည်း၊ လေပြင်း၊ အပူလွန် |
+| app.js:902 | Breaking news | သတင်းထူး |
+| app.js:902 | Major stories only, at most a few a day | အရေးကြီးသတင်းသာ၊ တစ်နေ့ အနည်းငယ် |
+| app.js:905 | Quiet at night | ညဘက် တိတ်ဆိတ် |
+| app.js:905 | 10 pm to 6 am | ည ၁၀ နာရီ မှ မနက် ၆ နာရီ |
+| app.js:905 | Official warnings and earthquakes of 5 and above still come through | တရားဝင် သတိပေးချက်နှင့် ပြင်းအား ၅ အထက် ငလျင်များ ဆက်ရောက်မည် |
+| app.js:908 | Turn on alerts | သတိပေးချက် ဖွင့်ရန် |
+| app.js:908 | Asking your browser | ဘရောက်ဇာကို မေးနေသည် |
+| app.js:908 | Alerts are on. | သတိပေးချက် ဖွင့်ပြီး |
+| app.js:909 | Send a test alert | စမ်းသပ် သတိပေးချက် ပို့ရန် |
+| app.js:909 | Turn off | ပိတ်ရန် |
+| app.js:910 | Sending | ပို့နေသည် |
+| app.js:910 | Sent. It should arrive in a few seconds. | ပို့ပြီး။ စက္ကန့်အနည်းငယ်အတွင်း ရောက်မည်။ |
+| app.js:911 | Alerts are off. | သတိပေးချက် ပိတ်ပြီး |
+| app.js:911 | Could not turn off. Try again. | ပိတ်၍ မရပါ။ ထပ်စမ်းပါ။ |
+| app.js:912 | Alerts are blocked | သတိပေးချက် ပိတ်ဆို့ထားသည် |
+| app.js:912 | Add to Home Screen first | ပင်မစာမျက်နှာသို့ အရင်ထည့်ပါ |
+| app.js:912 | This browser cannot get alerts | ဤဘရောက်ဇာ မရနိုင်ပါ |
+| app.js:913 | Allow notifications for this site in your browser or phone settings, then come back. | ဆက်တင်တွင် ဤဆိုက်အတွက် အသိပေးချက် ခွင့်ပြုပါ။ |
+| app.js:913 | On iPhone and iPad: tap Share, then "Add to Home Screen", and open Parabaik from there. | iPhone/iPad တွင် Share ကိုနှိပ်ပြီး "Add to Home Screen" ကို ရွေးပါ။ |
+| app.js:913 | Try Chrome, Edge, Firefox or Safari on a recent phone. | Chrome, Edge, Firefox သို့မဟုတ် Safari ကို သုံးပါ။ |
+| app.js:915 | On iPhone: tap Share, then "Add to Home Screen" first. Alerts work from the home-screen icon. | iPhone တွင် Share ကိုနှိပ်ပြီး "Add to Home Screen" ကို အရင်ရွေးပါ။ ပင်မမျက်နှာပြင် အိုင်ကွန်မှ သတိပေးချက် ရနိုင်သည်။ |
+| app.js:927 | Your town is now {cn(city)}. | သင့်မြို့ကို {cn(city)} အဖြစ် သတ်မှတ်ပြီး |
+| app.js:932 | Type a town name | မြို့အမည် ရိုက်ပါ |
+| app.js:932 | Find your town | မြို့ရှာရန် |
+| app.js:936 | No town with that name. Try the nearest larger town. | ထိုအမည်ဖြင့် မြို့မတွေ့ပါ။ |
+| app.js:938 | Weather, warnings and the daily summary will follow this town. | ရာသီဥတုနှင့် သတိပေးချက်များကို ဤမြို့အတွက် ပြပါမည်။ |
+| app.js:943 | News, a town, an earthquake, a holiday | သတင်း၊ မြို့၊ ငလျင်၊ ရုံးပိတ်ရက် |
+| app.js:943 | Search | ရှာဖွေရန် |
+| app.js:947 | Type two or more letters. Try a town like Lashio, a topic like fuel, or a holiday like Thingyan. | စာလုံးနှစ်လုံးနှင့်အထက် ရိုက်ပါ။ |
+| app.js:967 | Used for weather, warnings and the daily summary | ရာသီဥတုနှင့် သတိပေးချက်များအတွက် |
+| app.js:970 | Switch to light | အလင်းသို့ပြောင်း |
+| app.js:970 | Switch to dark | အမှောင်သို့ပြောင်း |
+| app.js:971 | Low-data mode | ဒေတာချွေတာမုဒ် |
+| app.js:972 | Low-data mode is on. Photos are smaller and maps wait until you ask. | ဒေတာချွေတာမုဒ် ဖွင့်ထားသည် |
+| app.js:972 | Low-data mode is off. | ဒေတာချွေတာမုဒ် ပိတ်ထားသည် |
+| app.js:973 | Smaller photos, and maps load only when you tap. Good for slow or costly mobile data. | ဓာတ်ပုံအသေးနှင့် မြေပုံကို နှိပ်မှသာ ဖွင့်မည် |
+| app.js:975 | Burmese text looks broken? | မြန်မာစာ မမှန်မကန် ပေါ်နေပါသလား |
+| app.js:976 | Support Parabaik Daily | ပုရပိုက်ကို ပံ့ပိုးရန် |
+| app.js:976 | Copy number | နံပါတ်ကူး |
+| app.js:976 | KPay number copied | နံပါတ်ကူးပြီး |
+| app.js:976 | I've sent a donation | လှူဒါန်းပြီးပါပြီ |
+| app.js:985 | Saved on this device only. The link opens the story on the outlet's own site. | ဤစက်ပေါ်တွင်သာ သိမ်းထားပါသည်။ |
+| app.js:1016 | You are offline. Showing the last saved update{(LIVE?}, from {ago(LIVE.updated)} ago{:}{)}. | အင်တာနက်မရှိပါ။ နောက်ဆုံးသိမ်းထားသည့် အချက်အလက်ကို ပြထားသည်။ |
+| app.js:1049 | Saved on this device. | ဤစက်တွင် သိမ်းပြီး |
+| app.js:1050 | Alert settings saved. | သတိပေးချက်ဆက်တင် သိမ်းပြီး |
 | ux.js:30 | Close | ပိတ်ရန် |
 | ux.js:58 | Removed from saved stories | သိမ်းထားသည့်စာရင်းမှ ဖယ်ပြီး |
 | ux.js:58 | Saved. Find it in Settings, Saved stories. | သိမ်းပြီးပါပြီ |
@@ -290,31 +299,31 @@ Parts in `{…}` are filled in at run time (numbers, town, time).
 | app.js:685 | Region | ဒေသတွင်း |
 | app.js:685 | World | ကမ္ဘာ |
 | app.js:685 | Tech | နည်းပညာ |
-| app.js:937 | News | သတင်း |
-| app.js:938 | Prices | ဈေးနှုန်း |
-| app.js:939 | Fire and danger map | မီးနှင့် အန္တရာယ်မြေပုံ |
-| app.js:941 | Calendar | ပြက္ခဒိန် |
-| app.js:952 | Earthquake | ငလျင်လှုပ်လျှင် |
-| app.js:952 | Drop, take cover under a strong table and hold on. | ဝပ်ပါ၊ ခိုင်ခံ့သော စားပွဲအောက်တွင် ခိုပါ၊ မြဲမြဲကိုင်ထားပါ။ |
-| app.js:952 | Stay away from windows, shelves and anything that can fall. | ပြတင်းပေါက်နှင့် ပြုတ်ကျနိုင်သော ပစ္စည်းများမှ ဝေးဝေးနေပါ။ |
-| app.js:952 | Do not use lifts. Go outside only after the shaking stops. | ဓာတ်လှေကား မသုံးပါနှင့်။ တုန်ခါမှုရပ်မှ အပြင်ထွက်ပါ။ |
-| app.js:952 | Outside, move to open ground away from buildings and power lines. | အပြင်တွင် အဆောက်အအုံနှင့် ဓာတ်ကြိုးများမှ ဝေးသော ကွင်းပြင်သို့ သွားပါ။ |
-| app.js:952 | Expect aftershocks. | နောက်ဆက်တွဲငလျင်များ လှုပ်နိုင်သည်ကို သတိပြုပါ။ |
-| app.js:953 | Flood | ရေကြီးလျှင် |
-| app.js:953 | Move to higher ground early. Do not wait for the water to rise. | မြင့်ရာအရပ်သို့ စောစောရွှေ့ပါ။ ရေတက်လာသည်အထိ မစောင့်ပါနှင့်။ |
-| app.js:953 | Do not walk or drive through moving water. | စီးနေသောရေထဲ လမ်းမလျှောက်ပါနှင့်၊ ကားမမောင်းပါနှင့်။ |
-| app.js:953 | Switch off the main power if water is coming into the house. | အိမ်ထဲရေဝင်လျှင် မီးမိန်းခလုတ်ကို ပိတ်ပါ။ |
-| app.js:953 | Keep drinking water, medicine, a torch and a charged phone ready. | သောက်ရေ၊ ဆေးဝါး၊ ဓာတ်မီးနှင့် အားသွင်းထားသောဖုန်း အသင့်ထားပါ။ |
-| app.js:954 | Storm or cyclone | မုန်တိုင်းကျလျှင် |
-| app.js:954 | Stay indoors and away from windows. | အိမ်တွင်းနေပါ၊ ပြတင်းပေါက်များမှ ဝေးဝေးနေပါ။ |
-| app.js:954 | In a thunderstorm, stay off open ground and away from tall trees. | မိုးကြိုးပစ်ချိန်တွင် ကွင်းပြင်နှင့် သစ်ပင်မြင့်များအောက် မနေပါနှင့်။ |
-| app.js:954 | On the coast, follow evacuation orders early. | ကမ်းရိုးတန်းတွင် ရွှေ့ပြောင်းရန် ညွှန်ကြားချက်ကို စောစောလိုက်နာပါ။ |
-| app.js:954 | Tie down loose things or bring them inside. | လွင့်နိုင်သောပစ္စည်းများကို ချည်ထားပါ သို့မဟုတ် အိမ်ထဲသွင်းပါ။ |
-| app.js:955 | Fire | မီးလောင်လျှင် |
-| app.js:955 | Get out first, then call 191. | အရင်ထွက်ပါ၊ ပြီးမှ ၁၉၁ ကို ခေါ်ပါ။ |
-| app.js:955 | Stay low under the smoke. | မီးခိုးအောက်တွင် ကိုယ်ကိုနှိမ့်၍ သွားပါ။ |
-| app.js:955 | Do not go back inside for belongings. | ပစ္စည်းယူရန် ပြန်မဝင်ပါနှင့်။ |
-| app.js:955 | If your clothes catch fire: stop, drop and roll. | အဝတ်မီးစွဲလျှင် ရပ်ပါ၊ လှဲပါ၊ လှိမ့်ပါ။ |
+| app.js:990 | News | သတင်း |
+| app.js:991 | Prices | ဈေးနှုန်း |
+| app.js:992 | Fire and danger map | မီးနှင့် အန္တရာယ်မြေပုံ |
+| app.js:994 | Calendar | ပြက္ခဒိန် |
+| app.js:1005 | Earthquake | ငလျင်လှုပ်လျှင် |
+| app.js:1005 | Drop, take cover under a strong table and hold on. | ဝပ်ပါ၊ ခိုင်ခံ့သော စားပွဲအောက်တွင် ခိုပါ၊ မြဲမြဲကိုင်ထားပါ။ |
+| app.js:1005 | Stay away from windows, shelves and anything that can fall. | ပြတင်းပေါက်နှင့် ပြုတ်ကျနိုင်သော ပစ္စည်းများမှ ဝေးဝေးနေပါ။ |
+| app.js:1005 | Do not use lifts. Go outside only after the shaking stops. | ဓာတ်လှေကား မသုံးပါနှင့်။ တုန်ခါမှုရပ်မှ အပြင်ထွက်ပါ။ |
+| app.js:1005 | Outside, move to open ground away from buildings and power lines. | အပြင်တွင် အဆောက်အအုံနှင့် ဓာတ်ကြိုးများမှ ဝေးသော ကွင်းပြင်သို့ သွားပါ။ |
+| app.js:1005 | Expect aftershocks. | နောက်ဆက်တွဲငလျင်များ လှုပ်နိုင်သည်ကို သတိပြုပါ။ |
+| app.js:1006 | Flood | ရေကြီးလျှင် |
+| app.js:1006 | Move to higher ground early. Do not wait for the water to rise. | မြင့်ရာအရပ်သို့ စောစောရွှေ့ပါ။ ရေတက်လာသည်အထိ မစောင့်ပါနှင့်။ |
+| app.js:1006 | Do not walk or drive through moving water. | စီးနေသောရေထဲ လမ်းမလျှောက်ပါနှင့်၊ ကားမမောင်းပါနှင့်။ |
+| app.js:1006 | Switch off the main power if water is coming into the house. | အိမ်ထဲရေဝင်လျှင် မီးမိန်းခလုတ်ကို ပိတ်ပါ။ |
+| app.js:1006 | Keep drinking water, medicine, a torch and a charged phone ready. | သောက်ရေ၊ ဆေးဝါး၊ ဓာတ်မီးနှင့် အားသွင်းထားသောဖုန်း အသင့်ထားပါ။ |
+| app.js:1007 | Storm or cyclone | မုန်တိုင်းကျလျှင် |
+| app.js:1007 | Stay indoors and away from windows. | အိမ်တွင်းနေပါ၊ ပြတင်းပေါက်များမှ ဝေးဝေးနေပါ။ |
+| app.js:1007 | In a thunderstorm, stay off open ground and away from tall trees. | မိုးကြိုးပစ်ချိန်တွင် ကွင်းပြင်နှင့် သစ်ပင်မြင့်များအောက် မနေပါနှင့်။ |
+| app.js:1007 | On the coast, follow evacuation orders early. | ကမ်းရိုးတန်းတွင် ရွှေ့ပြောင်းရန် ညွှန်ကြားချက်ကို စောစောလိုက်နာပါ။ |
+| app.js:1007 | Tie down loose things or bring them inside. | လွင့်နိုင်သောပစ္စည်းများကို ချည်ထားပါ သို့မဟုတ် အိမ်ထဲသွင်းပါ။ |
+| app.js:1008 | Fire | မီးလောင်လျှင် |
+| app.js:1008 | Get out first, then call 191. | အရင်ထွက်ပါ၊ ပြီးမှ ၁၉၁ ကို ခေါ်ပါ။ |
+| app.js:1008 | Stay low under the smoke. | မီးခိုးအောက်တွင် ကိုယ်ကိုနှိမ့်၍ သွားပါ။ |
+| app.js:1008 | Do not go back inside for belongings. | ပစ္စည်းယူရန် ပြန်မဝင်ပါနှင့်။ |
+| app.js:1008 | If your clothes catch fire: stop, drop and roll. | အဝတ်မီးစွဲလျှင် ရပ်ပါ၊ လှဲပါ၊ လှိမ့်ပါ။ |
 | app.js:137 | Cloudy | တိမ်ထူ |
 | app.js:138 | Fog | မြူဆိုင်း |
 | app.js:139 | Light rain | မိုးဖွဲ |
@@ -340,8 +349,8 @@ Parts in `{…}` are filled in at run time (numbers, town, time).
 | app.js:578 | Learn | လေ့လာရန် |
 | app.js:579 | Alerts | သတိပေး |
 | app.js:579 | Phone alerts | ဖုန်းသတိပေးချက် |
-| app.js:921 | About and sources | အကြောင်းနှင့် သတင်းရင်းမြစ် |
-| app.js:921 | Privacy | ကိုယ်ရေးအချက်အလက် |
+| app.js:974 | About and sources | အကြောင်းနှင့် သတင်းရင်းမြစ် |
+| app.js:974 | Privacy | ကိုယ်ရေးအချက်အလက် |
 
 ## 4. Templates (danger-level reasons and weather alert messages)
 
@@ -349,21 +358,21 @@ Parts in `{…}` are filled in at run time (numbers, town, time).
 
 | Key | English pattern | Burmese |
 |---|---|---|
-| app.js:767 (WHY) | Very heavy rain forecast, (d+) mm in a day | တစ်ရက်အတွင်း မိုး $1 မီလီမီတာ အလွန်သည်းထန်နိုင် |
-| app.js:767 (WHY) | Heavy rain forecast, (d+) mm in a day | တစ်ရက်အတွင်း မိုး $1 မီလီမီတာ သည်းထန်နိုင် |
-| app.js:768 (WHY) | Damaging wind gusts forecast, (d+) km/h | အန္တရာယ်ရှိ လေပြင်း တစ်နာရီ $1 ကီလိုမီတာ ခန့်မှန်း |
-| app.js:768 (WHY) | Strong wind gusts forecast, (d+) km/h | လေပြင်း တစ်နာရီ $1 ကီလိုမီတာ ခန့်မှန်း |
-| app.js:769 (WHY) | Dangerous heat, feels like (d+)° | အန္တရာယ်ရှိ အပူ၊ ခံစားရ $1° |
-| app.js:769 (WHY) | High heat, feels like (d+)° | အပူမြင့်၊ ခံစားရ $1° |
-| app.js:770 (WHY) | Magnitude ([d.]+) earthquake in the last day | နောက်ဆုံးတစ်ရက်အတွင်း ပြင်းအား $1 ငလျင် |
-| app.js:772 (WHY) | ([d.]+) mm of rain measured at (.+) in 24 hours | ၂၄ နာရီအတွင်း $2 တွင် မိုး $1 မီလီမီတာ တိုင်းတာ |
-| app.js:772 (WHY) | Thunderstorm reported at (.+) weather station | $1 မိုးလေဝသစခန်းတွင် မိုးကြိုးမုန်တိုင်း |
-| app.js:773 (WHY) | (d+) fire hotspots seen by satellite | ဂြိုဟ်တုမှ မီးပွင့်ရာ $1 နေရာ တွေ့ |
-| app.js:773 (WHY) | Official cyclone warning | တရားဝင် မုန်တိုင်း သတိပေးချက် |
-| app.js:773 (WHY) | Flood risk in low-lying towns, from Friday | သောကြာနေ့မှစ၍ နိမ့်ဝှမ်းမြို့များ ရေကြီးနိုင် |
-| app.js:773 (WHY) | Strong wind on the coast | ကမ်းရိုးတန်းတွင် လေပြင်း |
-| app.js:773 (WHY) | Heavy rain forecast | မိုးသည်းနိုင် |
-| app.js:773 (WHY) | Heavy rain forecast, (d+) mm in a day | တစ်ရက်အတွင်း မိုး $1 မီလီမီတာ သည်းထန်နိုင် |
+| app.js:820 (WHY) | Very heavy rain forecast, (d+) mm in a day | တစ်ရက်အတွင်း မိုး $1 မီလီမီတာ အလွန်သည်းထန်နိုင် |
+| app.js:820 (WHY) | Heavy rain forecast, (d+) mm in a day | တစ်ရက်အတွင်း မိုး $1 မီလီမီတာ သည်းထန်နိုင် |
+| app.js:821 (WHY) | Damaging wind gusts forecast, (d+) km/h | အန္တရာယ်ရှိ လေပြင်း တစ်နာရီ $1 ကီလိုမီတာ ခန့်မှန်း |
+| app.js:821 (WHY) | Strong wind gusts forecast, (d+) km/h | လေပြင်း တစ်နာရီ $1 ကီလိုမီတာ ခန့်မှန်း |
+| app.js:822 (WHY) | Dangerous heat, feels like (d+)° | အန္တရာယ်ရှိ အပူ၊ ခံစားရ $1° |
+| app.js:822 (WHY) | High heat, feels like (d+)° | အပူမြင့်၊ ခံစားရ $1° |
+| app.js:823 (WHY) | Magnitude ([d.]+) earthquake in the last day | နောက်ဆုံးတစ်ရက်အတွင်း ပြင်းအား $1 ငလျင် |
+| app.js:825 (WHY) | ([d.]+) mm of rain measured at (.+) in 24 hours | ၂၄ နာရီအတွင်း $2 တွင် မိုး $1 မီလီမီတာ တိုင်းတာ |
+| app.js:825 (WHY) | Thunderstorm reported at (.+) weather station | $1 မိုးလေဝသစခန်းတွင် မိုးကြိုးမုန်တိုင်း |
+| app.js:826 (WHY) | (d+) fire hotspots seen by satellite | ဂြိုဟ်တုမှ မီးပွင့်ရာ $1 နေရာ တွေ့ |
+| app.js:826 (WHY) | Official cyclone warning | တရားဝင် မုန်တိုင်း သတိပေးချက် |
+| app.js:826 (WHY) | Flood risk in low-lying towns, from Friday | သောကြာနေ့မှစ၍ နိမ့်ဝှမ်းမြို့များ ရေကြီးနိုင် |
+| app.js:826 (WHY) | Strong wind on the coast | ကမ်းရိုးတန်းတွင် လေပြင်း |
+| app.js:826 (WHY) | Heavy rain forecast | မိုးသည်းနိုင် |
+| app.js:826 (WHY) | Heavy rain forecast, (d+) mm in a day | တစ်ရက်အတွင်း မိုး $1 မီလီမီတာ သည်းထန်နိုင် |
 | lib/i18n.js:37 (P) | Feels like (d+)°( · )?(.*) | {ခံစားရအပူချိန် $1°$2$3} |
 | lib/i18n.js:37 (P) | Rain (d+)% | {မိုး $1%} |
 | lib/i18n.js:37 (P) | Fire danger: (.+) | မီးဘေးအန္တရာယ်: {(D[a]\|\|a)} |
