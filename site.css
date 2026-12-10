@@ -628,3 +628,11 @@ dialog.sheet.search{margin-top:9vh}
 .p-sel select{flex:1;min-height:44px;padding:0 10px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--ink);font:inherit}
 .p-step .p-src{margin-top:8px}
 .p-tg>.p-sw{flex:none}
+/* T9 · Burmese: never cut text. Taller line boxes for Myanmar digits and words. */
+.p-brand>span{white-space:normal;overflow:visible;text-overflow:clip}
+.p-tile .p-v{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
+html[lang=my] .p-temp{line-height:1.25}
+html[lang=my] .p-wx .p-lab{position:relative;z-index:1}
+html[lang=my] .p-h1,html[lang=my] .p-vh h2,html[lang=my] .p-sect>h2{line-height:1.45}
+html[lang=my] .p-hl{line-height:1.6}
+html[lang=my] .p-badge{height:auto;min-height:1.35rem;line-height:1.5;padding:0 5px;font-size:.75rem}
