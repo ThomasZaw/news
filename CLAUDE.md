@@ -10,7 +10,7 @@ Read these before coding, in order:
 3. `docs/redesign/ZX - Parabaikdaily - Redesign Roadmap - v1 - 2026-12-10.md` (tasks, one at a time)
 
 The approved design is the working prototype in `docs/redesign/prototype/index.html`.
-Open it in a browser and match it. Assets for the site are in `docs/redesign/prototype/img/`.
+Open it in a browser and match it. Assets: `docs/redesign/prototype/img/` (used by the prototype) and the full kit in `docs/redesign/assets/`.
 
 ## How the site works
 - Static site: `index.html`, `site.css`, `app.js`, `ux.js`, `boot.js`, `lib/`, `fonts/`, `data/`.
