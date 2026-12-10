@@ -15,11 +15,11 @@ function ygn(){var y=new Date(Date.now()+6.5*36e5);return [y.getUTCFullYear(),y.
 function iso(d){return d[0]+'-'+String(d[1]).padStart(2,'0')+'-'+String(d[2]).padStart(2,'0')}
 
 /* Text size */
-function size(n){n=Math.max(0,Math.min(2,n));document.documentElement.dataset.size=n;store('pd-size',n);return n}
+function size(n){n=Math.max(-1,Math.min(2,n|0));document.documentElement.dataset.size=n;store('pd-size',n);return n}
 var sz=size(store('pd-size')||0);
 function each(q,fn){Array.prototype.forEach.call(document.querySelectorAll(q),fn)}
 var T=PX.T,LITE=PX.lite(),V=document.documentElement.dataset.v||'';
-each('.lang',function(b){b.textContent=window.PD_LANG==='mm'?'EN':'မြန်မာ';b.setAttribute('aria-label',window.PD_LANG==='mm'?'Switch to English':'မြန်မာဘာသာသို့ ပြောင်းရန်');b.onclick=function(){window.setLang(window.PD_LANG==='mm'?'en':'mm')}});
+function langBtns(){each('.lang',function(b){b.textContent=window.PD_LANG==='mm'?'English':'မြန်မာ';b.lang=window.PD_LANG==='mm'?'en':'my';b.setAttribute('aria-label',window.PD_LANG==='mm'?'Switch to English':'မြန်မာဘာသာသို့ ပြောင်းရန်');b.onclick=function(){window.setLang(window.PD_LANG==='mm'?'en':'mm')}})}langBtns();
 each('.size-up',function(b){b.onclick=function(){sz=size(sz+1);redraw()}});each('.size-down',function(b){b.onclick=function(){sz=size(sz-1);redraw()}});
 
 /* Burmese calendar */
@@ -49,13 +49,15 @@ function dayInfo(dt){var k=md(dt),off=HOL&&HOL.years[String(dt[0])],key=iso(dt),
 function nextHoliday(){for(var i=1;i<400;i++){var t=Date.UTC(TODAY[0],TODAY[1]-1,TODAY[2]+i),d=new Date(t),dt=[d.getUTCFullYear(),d.getUTCMonth()+1,d.getUTCDate()],x=dayInfo(dt);if(x.pub.length)return {dt:dt,name:x.pub[0],days:i}}return null}
 get('data/holidays.json').then(function(j){HOL=j;if(view==='calendar')renderDay();renderHome()}).catch(function(){});
 
+// Today's greeting: Burmese date line, "Mingalaba, Thursday", date and town (the town button opens the town picker).
 function renderDateline(){
-  var dl=$('dateline'),w=wd(TODAY),m=md(TODAY);clear(dl);
-  var tx=el('div'),h=el('h2',null,T('Mingalaba. Here is '+WDN[w]+'.','မင်္ဂလာပါ'));
-  tx.append(mm('span',tr(WDN[w])+'နေ့ · '+mmLine(m)),h,el('p',null,TODAY[2]+' '+MON[TODAY[1]-1]+' '+TODAY[0]+' · '+cn(city)));dl.append(tx);
-  if(window.speechSynthesis){var lb=el('button','btn listen');lb.type='button';lb.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9v6h4l5 4V5L9 9H5z"/></svg>';var lt=el('span',null,'Listen');lb.append(lt);lb.setAttribute('aria-label','Read the weather and top news aloud');lb.onclick=function(){readAloud(lt)};dl.append(lb)}
-  if(EDAGE>=2)dl.append(el('span','stale','News edition is '+EDAGE+' days old'));
+  var w=wd(TODAY),m=md(TODAY);
+  $('td-mmdate').textContent=tr(WDN[w])+'နေ့ · '+mmLine(m);
+  $('hello-h').textContent=T('Mingalaba, '+WDN[w],'မင်္ဂလာပါ၊ '+tr(WDN[w])+'နေ့');
+  $('td-date').textContent=T(TODAY[2]+' '+MON[TODAY[1]-1].slice(0,3)+' '+TODAY[0],nm(TODAY[2])+' '+MON_MY[TODAY[1]-1]+' '+nm(TODAY[0]));
+  $('td-townname').textContent=cn(city);
 }
+$('td-town').onclick=function(){openTown()};
 function renderDay(){
   var b=$('daybox'),m=md(TODAY),w=wd(TODAY),h=el('h2',null,'Burmese calendar');h.append(' ',mm('span','ပြက္ခဒိန်'));clear(b);
   var big=mm('div',mmLine(m));big.classList.add('big-date');
@@ -109,7 +111,7 @@ function renderNotes(){
   var f=el('form','note-form');f.autocomplete='off';
   f.innerHTML='<label class="w" for="note-text">What should I remind you about?<input class="field" id="note-text" required maxlength="200"></label><label for="note-date">Date<input class="field" id="note-date" type="date" required></label><label for="note-time">Time<input class="field" id="note-time" type="time"></label><button class="btn main w" type="submit">Add reminder</button>';
   var list=el('ul','nlist');
-  b.append(h,alertBox,f,list,el('p','small-note','Reminders appear here. With phone alerts on, they also reach this device.'));
+  b.append(h,alertBox,f,list,el('p','small-note',T('Reminders appear here. With phone alerts on, they also reach this device.','မှတ်စုများ ဤနေရာတွင် ပေါ်မည်။ ဖုန်းသတိပေးချက် ဖွင့်ထားလျှင် ဤစက်သို့လည်း ရောက်မည်။')));
   $('note-date').value=iso(pick);
   f.addEventListener('submit',function(e){e.preventDefault();var t=$('note-text').value.trim();if(!t)return;var n=loadNotes();var r={id:String(Date.now()),text:t,date:$('note-date').value,time:$('note-time').value};n.push(r);store('pd-notes',n);syncReminder(r);renderNotes();renderDay()});
   drawNotes();
@@ -128,7 +130,7 @@ function drawNotes(){
 /* Weather */
 var CITIES=[['Yangon',16.87,96.2,'ရန်ကုန်'],['Mandalay',21.97,96.08,'မန္တလေး'],['Naypyitaw',19.75,96.12,'နေပြည်တော်'],['Hpa-An',16.89,97.63,'ဘားအံ'],['Mawlamyine',16.49,97.63,'မော်လမြိုင်'],['Pathein',16.78,94.73,'ပုသိမ်'],['Bago',17.34,96.48,'ပဲခူး'],['Taunggyi',20.79,97.04,'တောင်ကြီး'],['Sittwe',20.15,92.9,'စစ်တွေ'],['Myitkyina',25.38,97.4,'မြစ်ကြီးနား'],['Monywa',22.11,95.14,'မုံရွာ'],['Kawthaung',9.98,98.55,'ကော့သောင်း']];
 (function(){var t=store('pd-town');if(t&&t[0]&&!CITIES.some(function(c){return c[0]===t[0]}))CITIES.push([t[0],t[1],t[2],''])})();
-var city=store('pd-city')||'Yangon',WX=null,wxSource='';
+var city=store('pd-city')||'Yangon',WX=null,wxSource='',ERR={};
 function code(c,day){
   if(c===0)return [day?'sun':'moon','Clear','ကြည်လင်'];
   if(c<=2)return [day?'pc-day':'pc-night','Partly cloudy','တိမ်အနည်းငယ်'];
@@ -159,7 +161,7 @@ var WI=(function(){
     storm:cloud(D,DS,up)+'<path class="bolt" d="M34 36L26 49H32L28 60L40 45H33L37 36Z" fill="#F7C20E" stroke="#D99A00" stroke-width="1.2" stroke-linejoin="round"/>'+'<g stroke="#1F6FB5" stroke-width="3" stroke-linecap="round"><line x1="20" y1="48" x2="17" y2="55"/><line x1="46" y1="48" x2="43" y2="55"/></g>'};
   return function(k,cls){var s=document.createElement('span');s.className='wi'+(cls?' '+cls:'');s.setAttribute('aria-hidden','true');s.innerHTML='<svg viewBox="0 0 64 64">'+(S[k]||S.cloud)+'</svg>';return s};
 })();
-function cn(n){return n==='Naypyitaw'?'Nay Pyi Taw':n}
+function cn(n){if(window.PD_LANG==='mm'){var c=CITIES.filter(function(x){return x[0]===n})[0];if(c&&c[3])return c[3]}return n==='Naypyitaw'?'Nay Pyi Taw':n}
 var FIRE=[[50,'Low','နည်း','#3FA66A','Normal care. Keep exits clear and check wiring.','ပုံမှန်ဂရုစိုက်ပါ။'],
 [75,'Moderate','အသင့်အတင့်','#C79A1E','Fires can start more easily. Avoid open burning.','မီးရှို့ခြင်းကို ရှောင်ပါ။'],
 [90,'High','မြင့်','#E07A1F','Fires can spread fast. Keep water and extinguishers ready.','ရေနှင့် မီးသတ်ဆေးဘူး အသင့်ထားပါ။'],
@@ -173,7 +175,7 @@ function url(c){return 'https://api.open-meteo.com/v1/forecast?latitude='+c[1]+'
 function loadWx(){
   var c=CITIES.find(function(x){return x[0]===city})||CITIES[0];
   return fetch(url(c)).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){store('pd-wx',{city:city,at:Date.now(),d:j});WX=j;applyObs();wxSource='Live from Open-Meteo, updated '+new Date(Date.now()+6.5*36e5).toISOString().slice(11,16);renderWx()}).catch(function(){
-    return get('data/weather.json').then(function(a){if(!a.cities[city])throw 0;WX=a.cities[city];applyObs();wxSource='Saved '+ago(a.updated)+' ago';renderWx()}).catch(function(){var k=store('pd-wx');if(k&&k.city===city&&Date.now()-k.at<2*864e5){WX=k.d;applyObs();wxSource='Saved on this device '+ago(new Date(k.at).toISOString())+' ago';renderWx()}else if(!WX)renderWx()})});
+    return get('data/weather.json').then(function(a){if(!a.cities[city])throw 0;WX=a.cities[city];applyObs();wxSource='Saved '+ago(a.updated)+' ago';renderWx()}).catch(function(){var k=store('pd-wx');if(k&&k.city===city&&Date.now()-k.at<2*864e5){WX=k.d;applyObs();wxSource='Saved on this device '+ago(new Date(k.at).toISOString())+' ago';renderWx()}else if(!WX){ERR.wx=1;renderWx();renderHome()}})});
 }
 function wxAlerts(){
   if(!WX)return [];var H=WX.hourly,D=WX.daily,c=WX.current,i=nowIdx(WX);
@@ -298,7 +300,7 @@ function renderEnso(d){
   b.append(el('p','small-note','Data from NOAA Climate Prediction Center.'));
 }
 function renderEnsoNews(){var n=$('enso-news');if(!n||!LIVE)return;clear(n);var r=LIVE.items.filter(function(i){return i.topic==='enso'}).slice(0,5);if(r.length){var h=el('h3',null,'El Niño news');h.style.margin='0 0 4px';n.append(h,feedList(r))}}
-function renderBreaking(){
+function renderBreaking(){$('breaking').hidden=true;return;
   var b=$('breaking'),seen=store('pd-seen')||[],a=(LIVE&&LIVE.alerts||[]).filter(function(x){return seen.indexOf(x.title)<0})[0];clear(b);b.hidden=!a;if(!a)return;
   var row=el('div','breaking-row'),t=el('div'),l=el('a',null,a.title),c=el('button',null,'Dismiss');c.type='button';l.href=safe(a.url);l.target='_blank';l.rel='noopener';
   t.append(el('b',null,'Breaking'),l,el('small',null,a.source+' · '+ago(a.published)+' ago'));c.onclick=function(){seen.push(a.title);store('pd-seen',seen.slice(-40));renderBreaking()};row.append(t,c);b.append(row);
@@ -328,7 +330,7 @@ function pullQuakes(first){
 }
 function pullUsgs(first){
   return fetch(USGS+'2.5_day.geojson').then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){qSet(j.features,'Live from USGS');if(first)return fetch(USGS+'2.5_week.geojson').then(function(r){return r.json()}).then(function(k){qSet(k.features,'Live from USGS');return fetch(USGS+'4.5_month.geojson')}).then(function(r){return r.json()}).then(function(k){qSet(k.features,'Live from USGS')})})
-  .catch(function(){return get('data/quakes.json').then(function(j){qSet(j.features,'Saved copy, may be up to 15 minutes old')}).catch(function(){renderQuakes()})});
+  .catch(function(){return get('data/quakes.json').then(function(j){qSet(j.features,'Saved copy, may be up to 15 minutes old')}).catch(function(){ERR.qk=1;renderQuakes();renderHome()})});
 }
 function qAlert(){
   var seen=store('pd-qseen')||[],lim=Date.now()-6*36e5,o=place();
@@ -401,7 +403,7 @@ function stnObs(){var c=CITIES.find(function(x){return x[0]===city});if(!c)retur
   var w=s.ww;return {name:s.name+' weather station',mins:mins,ago:agoMin(mins),wx:s.cond||'',temp:s.temp,rh:s.rh,wind:s.wind!=null?s.wind:null,gust:null,ts:!!s.storm,rain:/Rain|Showers|Drizzle|Thunderstorm/.test(s.cond||''),heavy:(w===63||w===65||w===82||(w>=95&&w<=99))||(s.rain!=null&&s.rain_h<=6&&s.rain>=20),station:true}}
 function curObs(){return airObs()||stnObs()}
 function obsCode(o){return !o?null:o.ts?95:o.heavy?65:o.rain?63:null}
-function applyObs(){if(!WX)return;var o=curObs(),c=obsCode(o);if(WX.current._model==null){WX.current._model=WX.current.weather_code;WX.current._mt=WX.current.temperature_2m}WX.current.weather_code=c==null?WX.current._model:c;WX.current.temperature_2m=o&&o.temp!=null?o.temp:WX.current._mt;if(WX.current._mh==null)WX.current._mh=WX.current.relative_humidity_2m;WX.current.relative_humidity_2m=o&&o.rh!=null?o.rh:WX.current._mh;WX.current._obs=o}
+function applyObs(){if(!WX)return;var o=curObs(),c=obsCode(o);if(WX.current._model==null){WX.current._model=WX.current.weather_code;WX.current._mt=WX.current.temperature_2m}WX.current.weather_code=c==null?WX.current._model:c;WX.current.temperature_2m=o&&o.temp!=null?o.temp:WX.current._mt;if(WX.current._mh==null)WX.current._mh=WX.current.relative_humidity_2m;WX.current.relative_humidity_2m=o&&o.rh!=null?o.rh:WX.current._mh;WX.current._obs=o;demoWx()}
 function loadStations(){return Promise.all([get('data/stations.json').then(function(j){STN=j}).catch(function(){}),get('data/gpm.json').then(function(j){GPM=j}).catch(function(){})]).then(function(){applyObs();if(view==='weather')renderWx();renderHome()})}
 function loadObs(){var u=location.hostname==='parabaikdaily.com'?'/obs':PUSH_API+'/obs';return fetch(u+'?t='+Math.floor(Date.now()/12e4)).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){OBS=Array.isArray(j)?j:[];applyObs();if(view==='weather')renderWx();renderHome()}).catch(function(){})}
 
@@ -424,7 +426,7 @@ function stnMap(box){if(!STN)return;if(!mapGate(box))return;
 
 /* Official warnings and storm map */
 var DMH=null,SM=null;
-function loadDmh(){return get('data/dmh.json').then(function(j){DMH=j;if(view==='weather')renderWx();renderHome()}).catch(function(){})}
+function loadDmh(){return get('data/dmh.json').then(function(j){DMH=demoDmh(j);if(view==='weather')renderWx();renderHome()}).catch(function(){})}
 function dmhActive(){return DMH?DMH.items.filter(function(x){return x.active}):[]}
 function stormMap(box){
   if(!mapGate(SM?null:box))return;
@@ -444,7 +446,7 @@ function curCity(){return CITIES.find(function(x){return x[0]===city})||CITIES[0
 function loadAir(){var c=curCity();AQ=null;return fetch('https://air-quality-api.open-meteo.com/v1/air-quality?latitude='+c[1]+'&longitude='+c[2]+'&current=us_aqi,pm2_5&timezone=Asia%2FYangon').then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){AQ=j&&j.current&&j.current.us_aqi!=null?j:null;if(view==='weather')renderWx();if(view==='safety')renderSafety();renderHome()}).catch(function(){})}
 function loadRiver(){var c=curCity();return fetch('https://flood-api.open-meteo.com/v1/flood?latitude='+c[1]+'&longitude='+c[2]+'&daily=river_discharge&past_days=7&forecast_days=7').then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){RV=j;if(view==='safety')renderSafety()}).catch(function(){})}
 var RISK=null,RM=null,RL=null;
-function loadRisk(){return get('data/risk.json').then(function(j){RISK=j;if(view==='safety')renderSafety()}).catch(function(){})}
+function loadRisk(){ERR.risk=0;return get('data/risk.json').then(function(j){RISK=demoRisk(j);renderHome();if(view==='safety')renderSafety()}).catch(function(){ERR.risk=1;renderHome()})}
 function riskMap(box){if(!window.MM_REG)return;if(!mapGate(RM?null:box))return;
   if(!RM){var e=el('div','qmap risk-map');box.append(e);RM=L.map(e,{minZoom:4,maxZoom:9,scrollWheelZoom:false}).setView([20,96.5],5);baseMap(RM,true)}else box.append(RM.getContainer());
   setTimeout(function(){RM.invalidateSize()},0);if(RL)RL.remove();
@@ -453,12 +455,8 @@ function riskMap(box){if(!window.MM_REG)return;if(!mapGate(RM?null:box))return;
     onEachFeature:function(f,ly){var r=RISK&&RISK.regions[f.properties.name],l=r?r.level:0,w=r&&r.why.length?'<ul>'+r.why.map(function(x){return '<li>'+x.replace(/</g,'&lt;')+'</li>'}).join('')+'</ul>':'<p>No warnings right now.</p>';ly.bindPopup('<b>'+f.properties.label+'</b><br><span style="color:'+col[l]+';font-weight:600">'+['Safe','Be aware','Danger'][l]+'</span>'+w)}}).addTo(RM)}
 function renderSafety(){
   var b=$('safety-box');if(!b)return;var keep=HM?HM.getContainer():null;clear(b);
-  var h=el('h2',null,'Safety');h.append(mm('span','ဘေးကင်းရေး'));b.append(h);
-  var s1=el('div','week'),ec=el('h3','sec','Emergency contacts');s1.append(ec);var g=el('div','tel');
-  [['Fire','191'],['Ambulance','192'],['Police','199']].forEach(function(r){var a=el('a');a.href='tel:'+r[1];a.append(el('b',null,r[0]),el('strong',null,r[1]));g.append(a)});s1.append(g);
-  var src=el('p','small-note','These national numbers may not work the same way on every network, so keep your local station number too. ');var q=el('a',null,'Source');q.href='https://naypyidaw.embassy.qa/en/myanmar/important-phones';q.target='_blank';q.rel='noopener';src.append(q);s1.append(src);b.append(s1);
-  var sd=el('div','week'),sdh=el('h3','sec','What to do');sdh.append(mm('span','ဘာလုပ်ရမလဲ'));sd.append(sdh,emergencySteps(),el('p','small-note','These steps are saved with the page, so they still open with no signal.'),pageShare('Emergency numbers and what to do, Myanmar','safety/'));b.append(sd);
-  var s2=el('div','week'),ag=el('div','alerts');s2.append(el('h3','sec','Conditions in '+cn(city)));
+  var h=el('h2',null,T('Danger map, fire hotspots, air and river','အန္တရာယ်မြေပုံ၊ မီးပွင့်ရာနေရာ၊ လေထုနှင့် မြစ်ရေ'));b.append(h);
+  var s2=el('div','week'),ag=el('div','alerts');s2.append(el('h3','sec',T('Conditions in '+cn(city),cn(city)+' အခြေအနေ')));
   function row(n,sub,word,l){var d=el('div','al l'+l),t=el('div');t.append(el('div','al-n',n));t.firstChild.textContent=n;t.append(el('p',null,sub));d.append(el('i'),t,el('em',null,word));ag.append(d)}
   if(AQ){var v=AQ.current.us_aqi;row('Air quality','Index '+v+', fine dust (PM2.5) '+Math.round(AQ.current.pm2_5)+' µg/m³',aqiWord(v),v>150?2:v>100?1:0)}else row('Air quality','Loading','Checking',0);
   if(RV&&RV.daily&&RV.daily.river_discharge){var d=RV.daily.river_discharge,n=d.length,i=7,now=d[i],pk=Math.max.apply(null,d.slice(i)),tr2=pk>now*1.15?'Rising':d[Math.min(n-1,i+3)]<now*.85?'Falling':'Steady';row('River level','Flood model estimate near '+city+': '+Math.round(now)+' m³/s now, peak '+Math.round(pk)+' m³/s this week',tr2,tr2==='Rising'?1:0)}else row('River level','No river data for this place','Unknown',0);
@@ -466,9 +464,9 @@ function renderSafety(){
   var s0=el('div','week');s0.append(el('h3','sec','Danger map'));var rm=el('div');s0.append(rm);
   var lg=el('div','risk-leg');[['#C0392B','Danger','အန္တရာယ်'],['#E0A800','Be aware','သတိထား'],['#2E8B57','Safe','ဘေးကင်း']].forEach(function(x){var s=el('span'),i=el('i');i.style.background=x[0];s.append(i,x[1]+' ',mm('span',x[2]));lg.append(s)});s0.append(lg);
   var rl=el('ul','risk-list');if(RISK){var lst=Object.keys(RISK.regions).map(function(n){return [n,RISK.regions[n]]}).filter(function(x){return x[1].level}).sort(function(a,b){return b[1].level-a[1].level});
-    if(!lst.length)rl.append(el('li',null,'No state or region has a warning right now.'));lst.forEach(function(x){var li=el('li','rl'+x[1].level),f=(window.MM_REG?MM_REG.features.find(function(z){return z.properties.name===x[0]}):null),t=el('div');t.append(el('b',null,f?f.properties.label:x[0]));if(f)t.append(mm('span',f.properties.mm));var w=el('ul');x[1].why.forEach(function(y){w.append(el('li',null,y))});t.append(w);li.append(el('em',null,x[1].level>1?'Danger':'Be aware'),t);rl.append(li)})}
-  else rl.append(el('li',null,'Loading danger levels.'));s0.append(rl,el('p','small-note','Levels come from the weather forecast for each state and region, earthquakes in the last day, official warnings, fire hotspots and flood or storm reports in the news. News reports can lag or miss places, so always follow Myanmar\'s weather department and local authorities.'+(RISK?' Updated '+ago(RISK.updated)+' ago.':'')));b.append(s0);riskMap(rm);
-  var s3=el('div','week'),m=el('div');m.id='hot-holder';s3.append(el('h3','sec','Fire hotspots'),m,el('p','hot-sum',HS?(HS.points.filter(function(p){return p[2]}).length+(HS.detail?' heat detections':' heat areas')+' in Myanmar, '+HS.points.length+' including nearby countries. Latest data date: '+HS.date+' (UTC)'):'Loading the latest NASA heat detections'),el('p','small-note','Tap a dot for details. Some are farm burning or factories, and cloud can hide fires, so no dot does not prove there is no fire.'));b.append(s3);
+    if(!lst.length)rl.append(el('li',null,'No state or region has a warning right now.'));lst.forEach(function(x){var li=el('li','rl'+x[1].level),f=(window.MM_REG?MM_REG.features.find(function(z){return z.properties.name===x[0]}):null),t=el('div');t.append(el('b',null,f?f.properties.label:x[0]));if(f)t.append(mm('span',f.properties.mm));var w=el('ul');x[1].why.forEach(function(y){y=whyT(y);w.append(el('li',null,y))});t.append(w);li.append(el('em',null,x[1].level>1?'Danger':'Be aware'),t);rl.append(li)})}
+  else rl.append(el('li',null,'Loading danger levels.'));s0.append(rl,el('p','small-note',T('Levels come from the weather forecast for each state and region, earthquakes in the last day, official warnings, fire hotspots and flood or storm reports in the news. News reports can lag or miss places, so always follow Myanmar\'s weather department and local authorities.','အဆင့်များကို ပြည်နယ်/တိုင်းအလိုက် မိုးလေဝသခန့်မှန်းချက်၊ နောက်ဆုံးတစ်ရက် ငလျင်များ၊ တရားဝင်သတိပေးချက်များ၊ မီးပွင့်ရာနေရာများနှင့် သတင်းများမှ တွက်ချက်ထားသည်။ မိုးလေဝသဌာနနှင့် ဒေသအာဏာပိုင်များ၏ ညွှန်ကြားချက်ကို အမြဲလိုက်နာပါ။')+(RISK?T(' Updated '+ago(RISK.updated)+' ago.',' '+since(RISK.updated)+' အသစ်တင်ထားသည်။'):'')));b.append(s0);riskMap(rm);
+  var s3=el('div','week'),m=el('div');m.id='hot-holder';s3.append(el('h3','sec','Fire hotspots'),m,el('p','hot-sum',HS?(HS.points.filter(function(p){return p[2]}).length+(HS.detail?' heat detections':' heat areas')+' in Myanmar, '+HS.points.length+' including nearby countries. Latest data date: '+HS.date+' (UTC)'):'Loading the latest NASA heat detections'),el('p','small-note',T('Tap a dot for details. Some are farm burning or factories, and cloud can hide fires, so no dot does not prove there is no fire.','အစက်ကိုနှိပ်၍ အသေးစိတ်ကြည့်ပါ။ အချို့မှာ လယ်ယာမီးရှို့ခြင်း သို့မဟုတ် စက်ရုံများ ဖြစ်နိုင်ပြီး တိမ်က မီးကို ဖုံးကွယ်နိုင်သဖြင့် အစက်မရှိခြင်းက မီးမရှိဟု မဆိုလိုပါ။')));b.append(s3);
   var fb=el('div','places');[['all','All'],['mm','Myanmar only']].concat(HS&&HS.detail?[['high','High confidence']]:[]).forEach(function(r){var c=el('button','chip',r[1]);c.type='button';if(r[0]===HF)c.setAttribute('aria-pressed','true');c.onclick=function(){HF=r[0];HM._f=null;renderSafety()};fb.append(c)});m.parentNode.insertBefore(fb,m);
   if(window.L){if(!HM){var e=el('div','qmap');m.append(e);HM=L.map(e,{minZoom:4,maxZoom:15,scrollWheelZoom:false}).setView([20,96.5],5);baseMap(HM,true);HM._g=L.layerGroup().addTo(HM)}else{m.append(keep)}
    if(HS&&HM._f!==HF){HM._f=HF;HM._g.clearLayers();hotRows().forEach(function(p){var inM=p[2],hi=p[3]==='h'||p[3]==='high',col=!HS.detail?(inM?'#FF5A1F':'#FFB347'):hi?'#E0252B':p[3]==='l'||p[3]==='low'?'#FFD24A':'#FF8A1F';var c=L.circleMarker([p[0],p[1]],{radius:inM?5:3.5,color:'#fff',weight:inM?1:.5,fillColor:col,fillOpacity:.95}).addTo(HM._g);c.bindPopup(function(){return hotPopup(p)})})}
@@ -488,14 +486,18 @@ function renderPrivacy(){var b=$('privacy-box');if(!b||b.firstChild)return;var h
  ['Visitor counts','We may count visits with Cloudflare Web Analytics, which uses no cookies and does not identify you.'],
  ['News photos','Story photos are fetched through wsrv.nl, a free image service that makes them smaller. If that fails, the photo loads from the news outlet\'s own site. Either service can see your connection.'],
  ['Saved stories and your town','Stories you save, your town and low-data mode are kept in your browser on this device only.'],
- ['Services used','GitHub, Cloudflare, Open-Meteo, USGS, EMSC, GEOFON, CENC (through Wolfx), India\'s NCS, NASA, NOAA, Ogimet, the Central Bank of Myanmar, Yahoo Finance and news publishers. Fonts are served from this site. Each service may see basic connection details.'],
+ ['Services used','GitHub, Cloudflare, Open-Meteo, USGS, EMSC, GEOFON, CENC (through Wolfx), India\'s NCS, NASA, NOAA, Ogimet, the Central Bank of Myanmar, Yahoo Finance, RainViewer and EOX (map layers) and news publishers. Fonts are served from this site. Each service may see basic connection details.'],
+ ['Share today\'s brief','The picture is made on your phone. Nothing is sent to us; you choose where to share it.'],
+ ['Donation note','If you use "I\'ve sent a donation", the name, amount and message you type (all optional) are sent to the owner as a phone alert and an email, and the last 200 notes are kept on Cloudflare.'],
+ ['Deleting your data','Alerts → Turn off removes your notification address and alert choices from Cloudflare. Everything else is on your device: clearing this site\'s data in your browser deletes it.'],
  ['No accounts','There is no login, and we do not sell personal data.']].forEach(function(r){var d=el('div');d.append(el('h3','sec',r[0]),el('p',null,r[1]));b.append(d)})}
 
 /* Daily edition */
 function feedList(rows){var ul=el('ul','feed');rows.forEach(function(i){var li=el('li',(Date.now()-new Date(i.published)<36e5?'fresh ':'')+'pic'),t=el('time',null,ago(i.published)),c=el('div'),a=el('a',null,i.title);t.dateTime=i.published;a.href=safe(i.url);a.target='_blank';a.rel='noopener';c.append(a,el('span',null,i.source+(i.n>1?' · reported by '+i.n+' outlets':'')));li.append(t,c);var f=el('div','thumb');if(i.img)f.append(newsImg(i.img,i,200));else f.append(phTile(i));li.append(f,PX.moreBtn(i,'row'));ul.append(li)});return ul}
 /* Rotating photo slides: one large story beside two smaller ones */
 var HERO_T=null,MSUB='all',SUBN=[['all','All','အားလုံး'],['burmese','In Burmese','မြန်မာဘာသာ'],['politics','Politics','နိုင်ငံရေး'],['business','Business','စီးပွားရေး'],['weather','Weather and disasters','ရာသီဥတုနှင့် ဘေးအန္တရာယ်'],['sports','Sports','အားကစား'],['general','Other','အခြား']];
-function phTile(i){var d=el('div','ph'),w=(i.source||'News').replace(/^The /,'').split(/[\s.]+/).filter(Boolean);d.append(el('b',null,(w[0][0]+(w[1]?w[1][0]:'')).toUpperCase()),el('small',null,i.source||''));return d}
+// No photo: the news fallback art, never letter tiles.
+function phTile(){var im=el('img','ph-fb');im.alt='';im.src=fallbackSrc();im.dataset.fb='1';im.width=200;im.height=150;return im}
 function newsImg(src,it,w){var im=el('img'),tried=0;im.alt='';im.loading='lazy';im.decoding='async';im.referrerPolicy='no-referrer';
   im.onerror=function(){if(!tried&&im.src!==src){tried=1;im.src=src;return}var p=im.parentNode;im.remove();if(p){p.classList.add('noimg');p.append(phTile(it||{source:''}))}};
   im.src=PX.img(src,w||480);return im}
@@ -523,8 +525,6 @@ var N=$('news'),liveBox=el('section','live');liveBox.id='live';
 function renderEdition(){
   var y=ygn(),p=E.date.split('-').map(Number),age=Math.floor((Date.UTC(y[0],y[1]-1,y[2])-Date.UTC(p[0],p[1]-1,p[2]))/864e5);
   EDAGE=age;renderDateline();
-  var L=$('lead');clear(L);var ls=srcs(E.lead.sources);ls.style.marginTop='8px';
-  L.append(el('span','flag',E.lead.flag),el('h2',null,E.lead.title),el('p',null,E.lead.body),ls);
   TOPICS=E.sections.filter(function(s){return s.id!=='weather'&&s.id!=='burmese'});
   var R=$('rail');clear(R);
   function head(en,m){var h=el('h2',null,en);h.append(' ',mm('span',m));return h}
@@ -534,7 +534,7 @@ function renderEdition(){
   var side=el('div','learn-side');side.append(qb);R.append(wb,side);
   if(E.history){var hb=el('section');hb.append(head('History','သမိုင်း'));var c=el('div','hist');c.append(el('span','src',E.history.label),el('h3',null,E.history.title),el('p',null,E.history.body),srcs([E.history.source]));hb.append(c);side.append(hb)}
   side.append(ageTool());
-  $('foot').textContent='The live weather comes from Open-Meteo. News, alerts and stock prices check public sources about every 15 minutes. Stories, words, the quote and history refresh automatically every morning from 6:00 AM Myanmar time. Always follow official warnings from Myanmar\'s weather department and Fire Services. Burmese calendar by Yan Naing Aye (MIT licence).';
+  $('foot').textContent=T('Always follow official warnings from Myanmar\'s weather department and the Fire Services Department. Sources and update times: About & sources.','မိုးလေဝသဌာနနှင့် မီးသတ်ဦးစီးဌာန၏ တရားဝင်သတိပေးချက်များကို အမြဲလိုက်နာပါ။');
 }
 function ageTool(){
   var b=el('section','span'),h=el('h2',null,'Burmese birthday ');h.append(mm('span','မွေးနေ့'));
@@ -544,33 +544,30 @@ function ageTool(){
   i.onchange=run;i.value=store('pd-birth')||'';run();b.append(h,l,o);return b;
 }
 function mergeMarkets(){var m=(MK&&MK.items)||{};return E.markets.map(function(r){var x=m[r.name];return x?{name:r.name,value:x.value,change:x.change,when:x.when}:r})}
-function tile(i){var a=el('a','tile');a.href=safe(i.url);a.target='_blank';a.rel='noopener';var f=el('span','tile-img');if(i.img)f.append(newsImg(i.img,i,480));else f.append(phTile(i));var t=el('span','tile-tx');t.append(el('b',null,i.title),el('small',null,i.source+' · '+ago(i.published)+(ago(i.published)==='now'?'':' ago')+(i.n>1?' · '+i.n+' outlets':'')));a.append(f,t);var w=el('div','tile-w');w.append(a,PX.moreBtn(i));return w}
 function topicRows(id){if(!LIVE)return [];return id==='myanmar'?mmRows():LIVE.items.filter(function(i){return i.topic===id})}
 function secHead(en,m,href){var h=el('div','sec-head'),t=el('h2');if(href){var l=el('a',null,en);l.href=href;t.append(l)}else t.append(en);h.append(t,mm('span',m));if(href){var mo=el('a','more','More');mo.href=href;h.append(mo)}return h}
+// News tab. Each story's section comes from the feed script (i.sec: mm rg wd bz sp tc); older feeds are mapped from the topic.
+function secOf(i){if(i.sec)return i.sec;var t=i.topic;return t==='myanmar'||t==='burmese'?'mm':t==='weather'?(i.mm?'mm':'rg'):t==='world'||t==='politics'?'wd':t==='business'||t==='stocks'?'bz':t==='sports'?'sp':t==='tech'?'tc':''}
+var CHIPS=[['all','All','အားလုံး'],['mm','Myanmar','မြန်မာ'],['rg','Region','ဒေသ'],['wd','World','ကမ္ဘာ'],['bz','Business','စီးပွားရေး'],['sp','Sports','အားကစား'],['tc','Tech','နည်းပညာ'],['saved','Saved','သိမ်းထား']];
+function chipRows(k){if(k==='saved')return PX.savedList();if(!LIVE)return [];
+  return LIVE.items.filter(function(i){var s=secOf(i);if(!s)return false;if(k==='all')return true;if(k==='bz')return s==='bz'||(s==='mm'&&i.sub==='business');if(k==='sp')return s==='sp'||(s==='mm'&&i.sub==='sports');return s===k})}
+function drawChips(){var c=$('chips');if(!c.firstChild)CHIPS.forEach(function(x){var b=el('button',null,T(x[1],x[2]));b.type='button';b.dataset.k=x[0];b.onclick=function(){NCHIP=x[0];drawChips();renderNews();var u=location.hash.slice(1);if(u==='saved'&&x[0]!=='saved'||u==='myanmar'&&x[0]!=='mm')history.replaceState(null,'','#news')};c.append(b)});
+  each('#chips button',function(b){b.setAttribute('aria-pressed',String(b.dataset.k===NCHIP))})}
+function saveBtn(i){var b=el('button','p-save');b.type='button';function lab(){var on=PX.isSaved(i.url);b.textContent=on?T('Saved','သိမ်းပြီး'):T('Save','သိမ်းရန်');b.setAttribute('aria-pressed',String(on))}
+  b.onclick=function(e){e.preventDefault();PX.toggleSave(i);lab()};lab();return b}
+function storyRow(i){var w=el('article','p-story'),a=el('a','p-sl'),tg=tagOf(i);a.href=safe(i.url);a.target='_blank';a.rel='noopener';
+  if(tg)a.append(el('p','p-tag',tg));var t=el('p','p-t',i.title);if(/[က-႟]/.test(i.title))t.lang='my';a.append(t);
+  var m=metaLine(i,true);m.append(saveBtn(i));w.append(a,m);return w}
 function renderNews(){
-  clear(N);var C=$('chips');clear(C);
-  if(key==='burmese'){key='myanmar';MSUB='burmese'}
-  [['all','All']].concat(TOPICS.map(function(t){return [t.id,t.en]})).forEach(function(t){var a=el('a',null,t[1]);a.href='#'+t[0];if(t[0]===key)a.setAttribute('aria-current','true');C.append(a)});var bm=el('a','mm-pill');bm.href='#burmese';bm.lang='my';bm.textContent='မြန်မာဘာသာ';if(key==='myanmar'&&MSUB==='burmese')bm.setAttribute('aria-current','true');C.append(bm);
-  if(HERO_T){clearInterval(HERO_T);HERO_T=null}
-  $('lead').hidden=true;
-  if(key==='all'){
-    var hc=LIVE?carousel(heroPick(LIVE.items.filter(function(i){return i.topic!=='weather'&&i.topic!=='enso'}),(window.PD_LANG==='mm'?['burmese','myanmar','world','business','politics','sports','tech','stocks']:['myanmar','world','business','politics','sports','tech','stocks']))):null;
-    if(hc)N.append(hc);else $('lead').hidden=false;
-    N.append(liveBox);renderLive();
-    TOPICS.forEach(function(s){var rows=topicRows(s.id).slice(0,4),sec=el('section','topic');sec.append(secHead(s.en,s.mm,'#'+s.id));
-      if(rows.length){var g=el('div','tiles');rows.forEach(function(i){g.append(tile(i))});sec.append(g)}
-      else{var ul=el('ul','hl');s.items.slice(0,3).forEach(function(i){ul.append(hlRow(tt(i),i.sources[0].url,i.sources[0].name))});sec.append(ul)}
-      N.append(sec)});return}
-  var s=E.sections.find(function(x){return x.id===key});if(!s)return;
-  if(key==='myanmar'){var sc=el('div','places msub');SUBN.forEach(function(x){var b=el('button','chip',x[1]);b.type='button';b.setAttribute('aria-pressed',String(MSUB===x[0]));b.onclick=function(){MSUB=x[0];renderNews()};sc.append(b)});N.append(sc)}
-  var rows=topicRows(key),tc=carousel(heroPick(rows));if(tc)N.append(tc);
-  if(s.table){var sec=el('section','topic');sec.append(secHead('Markets','စျေးကွက်'));var wr=el('div','mkt-wrap');wr.tabIndex=0;var tb=el('table','mkt');tb.innerHTML='<thead><tr><th scope="col">Market</th><th scope="col">Level</th><th scope="col">Change</th><th scope="col">As of</th></tr></thead>';var b=el('tbody');mergeMarkets().forEach(function(r){var q=el('tr');q.append(el('td',null,r.name),el('td',null,r.value),el('td',dir(r.change),pct(r.change)),el('td','w',r.when));b.append(q)});tb.append(b);wr.append(tb);sec.append(wr,el('p','note',E.marketNote));N.append(sec)}
-  var sn=key==='myanmar'?SUBN.find(function(x){return x[0]===MSUB}):null,box=el('section','topic');
-  box.append(secHead(sn&&MSUB!=='all'?'Myanmar · '+sn[1]:'Latest '+s.en.toLowerCase(),sn&&MSUB!=='all'?sn[2]:s.mm));
-  if(rows.length){var g2=el('div','tiles');rows.slice(0,4).forEach(function(i){g2.append(tile(i))});box.append(g2);if(rows.length>4)box.append(feedList(rows.slice(4,40)))}
-  else if(s.items.length){var ul=el('ul','items');s.items.forEach(function(i){var li=el('li','item');li.append(el('h3',null,i.title),el('p',null,i.body),srcs(i.sources));ul.append(li)});box.append(ul)}
-  else box.append(el('p','empty',LIVE?'No stories in this section from the last few days.':'Loading stories.'));
-  N.append(box);
+  drawChips();clear(N);
+  if(!LIVE&&NCHIP!=='saved'&&ERR.live){N.append(errBox("News couldn't load. Tap to try again.",'သတင်း ဖွင့်မရပါ။ ထပ်စမ်းပါ။',function(){ERR.live=0;renderNews();pullLive()}));return}
+  if(LIVE&&NCHIP!=='saved'&&Date.now()-Date.parse(LIVE.updated)>2*36e5)N.append(staleLine(Date.parse(LIVE.updated),function(){pullLive()}));
+  if(!LIVE&&NCHIP!=='saved'){N.append(el('div','sk p-skimg'));for(var k=0;k<4;k++)N.append(el('span','sk t3'),el('span','sk t2'));return}
+  var rows=chipRows(NCHIP);
+  if(NCHIP==='mm'||NCHIP==='all')rows=rows.slice().sort(function(a,b){var x=secOf(a)==='mm'?1:0,y=secOf(b)==='mm'?1:0;return NCHIP==='all'&&y-x||(b.published>a.published?1:-1)});
+  if(!rows.length){N.append(el('p','p-empty',NCHIP==='saved'?T('No saved stories yet. Tap Save under any story to keep it here, on this phone only.','သိမ်းထားသော သတင်း မရှိသေးပါ။ သတင်းအောက်ရှိ "သိမ်းရန်" ကို နှိပ်ပါ။'):T('No stories in this section from the last two days.','ဤကဏ္ဍတွင် နောက်ဆုံး နှစ်ရက်အတွင်း သတင်း မရှိပါ။')));return}
+  if(NCHIP!=='saved'){var top=rows.filter(function(i){return i.img})[0]||rows[0];var tw=el('article','p-story p-first');var ts=topStory(top);tw.append(ts);ts.querySelector('.p-meta').remove();var m=metaLine(top,true);m.append(saveBtn(top));tw.append(m);N.append(tw);rows=rows.filter(function(i){return i!==top})}
+  rows.slice(0,40).forEach(function(i){N.append(storyRow(i))});
 }
 function renderLive(){
   clear(liveBox);var h=el('div','live-head'),a0=LIVE?ago(LIVE.updated):'';
@@ -580,55 +577,46 @@ function renderLive(){
   if(!rows.length){liveBox.append(el('p','empty','No headlines from the last two days in this topic.'));return}
   liveBox.append(feedList(rows));
 }
-var ICON={home:'<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',weather:'<path d="M7 18h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 9.5 4.3 4.3 0 0 0 7 18z"/>',all:'<path d="M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2M8 9h5M8 13h5"/>',quakes:'<path d="M2 12h4l2-5 4 10 3-7 2 2h5"/>',safety:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>',enso:'<path d="M3 15c3-3 6 3 9 0s6 3 9 0M3 10c3-3 6 3 9 0s6 3 9 0"/>',calendar:'<path d="M5 5h14v15H5zM5 9h14M9 3v4M15 3v4"/>',prices:'<path d="M12 3v18M16 7h-6a3 3 0 0 0 0 6h4a3 3 0 0 1 0 6H8"/>',learn:'<path d="M3 6c3-1 6-1 9 1 3-2 6-2 9-1v13c-3-1-6-1-9 1-3-2-6-2-9-1z"/>',reminders:'<path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/>'};
-function icon(k){return PX.svg(ICON[k]||ICON.home)}
-var GROUPS=[['today','Today','ယနေ့',[['home','Home','ပင်မ'],['weather','Weather','ရာသီဥတု'],['all','News','သတင်း']]],
- ['safe','Safety','ဘေးကင်းရေး',[['quakes','Earthquakes','ငလျင်'],['safety','Danger map','အန္တရာယ်မြေပုံ'],['enso','El Niño','အယ်လ်နီညို']]],
- ['life','Daily life','နေ့စဉ်ဘဝ',[['calendar','Calendar','ပြက္ခဒိန်'],['prices','Prices','ဈေးနှုန်း'],['learn','Learn','လေ့လာရန်']]]];
-var TABS=[['home','Today','ယနေ့','today'],['all','News','သတင်း','news'],['quakes','Safety','ဘေးကင်း','safe'],['calendar','Life','နေ့စဉ်','life'],['reminders','Alerts','သတိပေး','alerts']];
-function navLink(x,short){var a=el('a');a.href='#'+x[0];a.dataset.key=x[0];a.append(icon(x[0]),x[1]);if(!short)a.append(mm('span',x[2]));return a}
-(function(){var n=$('nav');GROUPS.forEach(function(g){var d=el('div','nav-g'),t=el('span',null,g[1]);t.append(mm('span',g[2]));d.append(t);g[3].forEach(function(x){d.append(navLink(x))});n.append(d)});
-  var tb=$('tabbar');TABS.forEach(function(x){var a=el('a'),i=el('i');a.href='#'+x[0];a.dataset.tab=x[3];i.append(icon(x[0]));a.append(i,el('span',null,T(x[1],x[2])));tb.append(a)})})();
-function groupOf(v,k){if(v==='news')return 'news';if(v==='reminders')return 'alerts';for(var i=0;i<GROUPS.length;i++)if(GROUPS[i][3].some(function(x){return x[0]===v}))return GROUPS[i][0];return ''}
-var VIEWS=['home','weather','enso','quakes','safety','privacy','about','saved','calendar','reminders','learn','prices','admin'],NEWS=['all','myanmar','burmese','world','politics','business','stocks','sports','tech'];
+var GROUPS=[['today','Today','ယနေ့',[['today','Today','ယနေ့'],['weather','Weather','ရာသီဥတု']]],
+ ['news','News','သတင်း',[['news','News','သတင်း'],['saved','Saved stories','သိမ်းထားသောသတင်း']]],
+ ['safe','Safety','ဘေးကင်းရေး',[['safety','Safety and danger map','ဘေးကင်းရေးနှင့် အန္တရာယ်မြေပုံ'],['quakes','Earthquakes','ငလျင်'],['enso','El Niño','အယ်လ်နီညို']]],
+ ['life','Daily life','နေ့စဉ်ဘဝ',[['life','Daily life','နေ့စဉ်ဘဝ'],['calendar','Calendar','ပြက္ခဒိန်'],['prices','Prices','ဈေးနှုန်း'],['learn','Learn','လေ့လာရန်']]],
+ ['alerts','Alerts','သတိပေး',[['alerts','Phone alerts','ဖုန်းသတိပေးချက်']]]];
+// Old news topic addresses press the matching chip in the News tab.
+var NEWS={news:'all',all:'all',myanmar:'mm',burmese:'mm',world:'wd',politics:'wd',business:'bz',stocks:'bz',sports:'sp',tech:'tc',saved:'saved'},NCHIP='all';
+var TABOF={today:'today',home:'today',news:'news',safety:'safety',weather:'safety',quakes:'safety',enso:'safety',life:'life',calendar:'life',prices:'life',learn:'life',admin:'life',alerts:'alerts',reminders:'alerts',about:'',privacy:''};
 var MAPV=['weather','quakes','safety'],MAPL=0,MAPOK=!LITE;
 function needMap(){if(window.L||MAPL)return;MAPL=1;var c=el('link');c.rel='stylesheet';c.href='lib/leaflet.css?v='+V;document.head.append(c);var j=el('script');j.src='lib/leaflet.js?v='+V;j.onload=function(){redraw()};j.onerror=function(){MAPL=0};document.head.append(j)}
 // Returns true when the map code is ready. Otherwise it leaves a placeholder, or in low-data mode a button to load the map.
 function mapGate(box){
+  // Maps (Leaflet, 144 KB) only load when a screen with a map is open, never for the Today screen.
+  if(!window.L&&MAPV.indexOf(view)<0)return false;
   if(window.L){if(box)each('.map-wait',function(n){if(box.contains(n))n.remove()});return true}if(!box)return false;
   if(!MAPOK){var w=el('div','map-ask map-wait'),b=el('button','btn','Show the map');b.type='button';b.onclick=function(){MAPOK=true;needMap();redraw()};w.append(el('p','small-note','Low-data mode is on, so maps wait until you ask for them.'),b);box.append(w);return false}
   needMap();var sk=PX.sk('box');sk.classList.add('map-wait');box.append(sk);return false;
 }
 function show(jump){
-  var k=location.hash.slice(1);if(VIEWS.indexOf(k)<0&&NEWS.indexOf(k)<0)k='home';
-  var v=NEWS.indexOf(k)>=0?'news':k;view=v;if(v==='news')key=k;
-  VIEWS.concat('news').forEach(function(x){$('v-'+x).hidden=x!==v});
-  var cur=v==='news'?'all':k,grp=groupOf(v);
-  each('#nav a',function(a){if(a.dataset.key===cur)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
-  each('#tabbar a',function(a){if(a.dataset.tab===grp)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
-  var sn=$('subnav'),G=GROUPS.find(function(g){return g[0]===grp});clear(sn);sn.hidden=!G||v==='home';
-  if(G&&v!=='home')G[3].forEach(function(x){var a=navLink(x,true);if(x[0]===cur)a.setAttribute('aria-current','page');sn.append(a)});
-  if(v==='news'){clear(sn);sn.hidden=true}
-  if(MAPV.indexOf(v)>=0&&MAPOK)needMap();
-  if(E&&v==='news')renderNews();
-  if(v==='home')renderHome();if(v==='privacy')renderPrivacy();if(v==='about')renderAbout();if(v==='saved')renderSaved();if(v==='prices')renderPrices();if(v==='admin')renderAdmin();if(v==='reminders')renderAlertPrefs();
-  redraw();
+  var k=location.hash.slice(1).toLowerCase();
+  if(k in NEWS){NCHIP=NEWS[k];key=k;k='news'}
+  if(k==='home'||!(k in TABOF))k='today';if(k==='reminders')k='alerts';
+  var tab=TABOF[k];view=k;
+  each('.p-view',function(s){s.hidden=s.id!=='v-'+k});
+  each('#tabbar a',function(a){if(a.dataset.tab===tab)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+  document.body.dataset.tab=tab||'none';
+  if(MAPV.indexOf(k)>=0&&MAPOK)needMap();
+  refreshView();
   if(jump===true)scrollTo(0,0);
 }
-function route(jump){if(jump===true)PX.vt(function(){show(true)});else show(jump)}
+// Instant language switch: everything drawn by app.js is drawn again in the new language.
+document.addEventListener('pd-lang',function(){langBtns();clear($('chips'));clear($('sf-guides'));if(E)renderEdition();renderDateline();refreshView();redraw();if(view==='calendar')renderDay();if(view==='prices'&&typeof renderPrices==='function')renderPrices();if(view==='about')renderAbout()});
+function refreshView(){var v=view;drawStatus();
+  if(v==='today')drawToday();if(v==='news')renderNews();if(v==='safety')drawSafety();if(v==='life')drawLife();if(v==='alerts')drawAlerts();
+  if(v==='privacy')renderPrivacy();if(v==='about')renderAbout();if(v==='prices')renderPrices();if(v==='admin')renderAdmin();if(v==='calendar')renderDay();
+  redraw()}
+function route(jump){show(jump)}
 function redraw(){if(view==='quakes')renderQuakes();if(view==='safety')renderSafety();if(view==='weather'&&WX)renderWx();if(view==='enso')renderEnso(ENSO)}
-function card(cls,href,title,m){var c=el(href?'a':'section','card '+cls);if(href)c.href=href;var t=el('div','card-t');t.append(title);if(m)t.append(mm('span',m));if(href)t.append(el('i',null,'→'));c.append(t);return c}
-function homeNews(){
-  var c=el('section','hnews');
-  var rows=LIVE?LIVE.items.filter(function(i){return i.topic!=='weather'&&i.topic!=='enso'}):[];
-  if(!rows.length){if(E){var ul=el('ul','hl'),L0=E.lead.sources[0];ul.append(hlRow(E.lead.title,L0.url,L0.name));['myanmar','world','tech'].forEach(function(id){var s=E.sections.find(function(x){return x.id===id}),i0=s&&s.items[0];if(i0)ul.append(hlRow(i0.title,i0.sources[0].url,s.en+' · '+i0.sources[0].name))});c.append(ul)}else{var sk=el('div','hn-body');sk.append(PX.sk('box'),PX.skCard());c.append(sk)}return c}
-  var pick=heroPick(rows,(window.PD_LANG==='mm'?['burmese','myanmar','world','business','politics','sports','tech','stocks']:['myanmar','world','business','politics','sports','tech','stocks'])),lead=pick[0],used={};used[lead.url]=1;
-  var body=el('div','hn-body'),side=el('ul','feed hn-list');
-  rows.filter(function(i){return !used[i.url]}).sort(function(x,y){return (Math.min(y.n||1,3)-Math.min(x.n||1,3))||(y.published>x.published?1:-1)}).slice(0,4).forEach(function(i){used[i.url]=1;side.append(feedList([i]).firstChild)});
-  body.append(storyCard(lead,true),side);c.append(body);
-  var ts=el('div','hn-topics');TOPICS.forEach(function(s){var r=topicRows(s.id).filter(function(i){return !used[i.url]})[0];if(!r)return;var a=el('a','hn-t');a.href=safe(r.url);a.target='_blank';a.rel='noopener';var k=el('span','hn-k');k.append(s.en);var go=el('a','hn-sec',s.en+' ›');go.href='#'+s.id;var f=el('span','tile-img');if(r.img)f.append(newsImg(r.img,r));else f.append(phTile(r));a.append(f,el('b',null,r.title),el('small',null,r.source+' · '+ago(r.published)+(ago(r.published)==='now'?'':' ago')));var w=el('div','hn-col');w.append(go,a);ts.append(w)});
-  c.append(ts);return c}
-function secT(en,my,href,more){var d=el('div','sec-t'),h=el('h2',null,en);d.append(h,mm('span',my),el('span','orn'));if(href){var a=el('a','more',more||'More');a.href=href;d.append(a)}return d}
+// Many loaders call renderHome() when new data arrives: it now refreshes the status strip and whichever tab is open.
+var HOME_T=0;function renderHome(){clearTimeout(HOME_T);HOME_T=setTimeout(function(){drawStatus();if(view==='today')drawToday();if(view==='safety')drawSafety();if(view==='life')drawLife();if(view==='alerts')drawAlerts()},120)}
 // One plain sentence about today, built from the forecast, the alerts and the danger map.
 function todayLine(){
   if(!WX||!WX.daily)return '';
@@ -641,62 +629,312 @@ function todayLine(){
   if(window.PD_LANG==='mm')return (c[3]||cn(city))+'တွင် ယနေ့ '+heat[1]+'ပြီး '+wet[1]+'။ အမြင့်ဆုံး '+mmNum(hi)+'°။'+(al?' '+al.mm+' '+LVM[al.l]+'။':'')+(rk.length?' သတိထားရန် ဒေသများ: '+rk.slice(0,4).map(function(x){return x[1]}).join('၊ ')+'။':'');
   return heat[0]+' '+wet[0]+' in '+cn(city)+' today, up to '+hi+'°.'+(al?' '+al.en+' '+(al.l>1?'warning':'watch')+': '+al.msg.charAt(0).toLowerCase()+al.msg.slice(1)+'.':'')+(rk.length?' Take care in '+list(rk.slice(0,4).map(function(x){return x[0]}))+(rk.length>4?' and other areas':'')+'.':RISK?' No state or region has a danger warning.':'');
 }
-var RISEN={};function riseOnce(n,k){if(!RISEN[k]){RISEN[k]=1;PX.rise(n)}return n}
-function guide(){
-  var g=el('div','guide'),x=el('button','guide-x','×');x.type='button';x.setAttribute('aria-label','Hide this guide');x.onclick=function(){store('pd-guide',1);renderHome()};g.setAttribute('aria-label','How to use this site');
-  [['၁','Set your town','Weather and warnings for where you live',function(){openTown()}],['၂','Three groups hold everything','Today, Safety and Daily life',null],['၃','Turn on phone alerts','Earthquakes and storms, even when the site is closed','#reminders']].forEach(function(r){
-    var a=el(typeof r[3]==='string'?'a':r[3]?'button':'div','glass'),t=el('span');if(typeof r[3]==='string')a.href=r[3];else if(r[3]){a.type='button';a.onclick=r[3]}
-    t.append(el('b',null,r[1]),el('small',null,r[2]));a.append(el('i',null,r[0]),t);g.append(a)});
-  g.append(x);return g;
+/* ===== Redesign screens ===== */
+var MYD='၀၁၂၃၄၅၆၇၈၉';
+function isMM(){return window.PD_LANG==='mm'}
+// Numbers in Burmese digits in Burmese mode (dates, times, counts).
+function nm(x){x=String(x);return isMM()?x.replace(/\d/g,function(d){return MYD[d]}):x}
+// "2h ago" / "၂ နာရီက", from a time in ms or an ISO string.
+function since(t){var m=Math.max(0,Math.round((Date.now()-(typeof t==='number'?t:Date.parse(t)))/6e4));
+  if(m<1)return T('just now','ယခုလေးတင်');if(m<60)return T(m+' min ago',nm(m)+' မိနစ်က');if(m<1440){var h=Math.round(m/60);return T(h+'h ago',nm(h)+' နာရီက')}var d=Math.round(m/1440);return T(d+(d===1?' day ago':' days ago'),nm(d)+' ရက်က')}
+function img(src,w,h,cls){var i=el('img',cls||'ic');if(cls!=='p-art')i.loading='lazy';i.src=src;i.alt='';i.width=w;i.height=h||w;i.decoding='async';return i}
+function isDark(){return document.documentElement.dataset.theme==='dark'}
+// A story photo. With no photo, or when it fails to load, the parabaik news art is shown: never letter tiles.
+function fallbackSrc(){return isDark()?'img/news-fallback-dark.webp':'img/news-fallback-light.webp'}
+function newsPic(i,w,cls){var im=el('img',cls||'p-img');im.alt='';im.width=398;im.height=150;im.loading='lazy';im.decoding='async';im.referrerPolicy='no-referrer';
+  if(!i||!i.img){im.src=fallbackSrc();im.dataset.fb='1';return im}
+  var tried=0;im.onerror=function(){if(!tried&&im.src!==i.img){tried=1;im.src=i.img;return}im.onerror=null;im.src=fallbackSrc();im.dataset.fb='1'};im.src=PX.img(i.img,w||800);return im}
+document.addEventListener('pd-theme',function(){each('img[data-fb]',function(im){im.src=fallbackSrc()})});
+function row(href,icon,title,sub,red){var a=el('a','p-li');a.href=href;var t=el('span'),b=el('strong',red?'red':null,title);t.append(b,el('small',null,sub));a.append(img(icon,36,36,red?'':'ic'),t,el('b','p-chev','›'));a.lastChild.setAttribute('aria-hidden','true');return a}
+function regName(n){var f=window.MM_REG?MM_REG.features.find(function(z){return z.properties.name===n}):null;return isMM()&&f?f.properties.mm.split(' ')[0]:n}
+function regions(){if(!RISK)return null;return Object.keys(RISK.regions).map(function(n){return {n:n,l:RISK.regions[n].level,why:RISK.regions[n].why||[]}}).filter(function(x){return x.l>0}).sort(function(a,b){return b.l-a.l})}
+// Latest notable earthquake in Myanmar: the last 3 days.
+function lastQuake(){return QK.filter(function(q){return q.mm&&Date.now()-q.time<3*864e5})[0]||null}
+function srcName(q){return (q.srcs&&q.srcs.length>1)?q.srcs.length+' '+T('sources','ရင်းမြစ်'):(q.src||'USGS')}
+
+function drawAcross(){
+  var b=$('td-across');clear(b);var q=lastQuake(),R=regions(),dg=R?R.filter(function(x){return x.l>1}):[];
+  if(dg.length)b.append(row('#safety','img/r-flood.webp',T('Warning · ','သတိပေးချက် · ')+dg.map(function(x){return regName(x.n)}).join(isMM()?'၊ ':', '),whyT(dg[0].why[0]||'').replace(/^Reported: |^သတင်း - /,''),true));
+  if(q)b.append(row('#quakes','img/s-quake.webp',T('Earthquake · M ','ငလျင် · ')+nm(q.mag.toFixed(1)),q.where+' · '+since(q.time)+' · '+srcName(q)));
+  else if(QK_T)b.append(row('#quakes','img/s-quake.webp',T('No strong earthquakes','ပြင်းထန်သော ငလျင် မရှိပါ'),T('Last 3 days, Myanmar and nearby · USGS, EMSC','နောက်ဆုံး ၃ ရက်၊ မြန်မာနှင့် အနီးတဝိုက်')));
+  else b.append(ERR.qk?row('#quakes','img/s-quake.webp',T('Earthquakes','ငလျင်'),T("Couldn't load. Tap to open the earthquake page.",'ဖွင့်မရပါ။ ငလျင်စာမျက်နှာ ဖွင့်ရန် နှိပ်ပါ။')):skRow());
+  if(R){var aw=R.filter(function(x){return x.l===1});
+    if(aw.length)b.append(row('#safety','img/s-map.webp',T('Be aware · '+aw.length+(aw.length===1?' region':' regions'),'သတိထားရန် · ဒေသ '+nm(aw.length)+' ခု'),aw.map(function(x){return regName(x.n)}).join(isMM()?'၊ ':', ')+' · '+since(RISK.updated)));
+    else if(!dg.length)b.append(row('#safety','img/s-map.webp',T('No region on alert','သတိပေးထားသော ဒေသ မရှိပါ'),T('All 14 states and regions · ','ပြည်နယ်နှင့် တိုင်း ၁၄ ခုလုံး · ')+since(RISK.updated)))}
+  else b.append(ERR.risk?errBox("Danger levels couldn't load.",'အန္တရာယ်အဆင့် ဖွင့်မရပါ။',function(){loadRisk()}):skRow());
 }
-var HOME_T=0;function renderHome(){if(view!=='home')return;clearTimeout(HOME_T);HOME_T=setTimeout(drawHome,120)}
-function drawHome(){
-  var g=$('hgrid');if(!g||view!=='home')return;var keepH=g.offsetHeight;g.style.minHeight=keepH+'px';clear(g);requestAnimationFrame(function(){g.style.minHeight=''});
-  var tl=todayLine();if(tl)g.append(el('p','today-line',tl));
-  if(ZG&&!store('pd-zg')){var zb=el('button','btn zg-note','Burmese text looks broken? Tap for help.');zb.type='button';zb.onclick=function(){store('pd-zg',1);openSettings(true)};g.append(zb)}
-  var gd=store('pd-guide')?null:guide(),phone=matchMedia('(max-width:640px)').matches;if(gd&&!phone)g.append(gd);
-  g.append(secT('Today','ယနေ့'));
-  var td=el('div','today'),c=card('wx-card','#weather','Weather · '+cn(city),'ရာသီဥတု');
-  if(WX){var w=WX.current,k=code(w.weather_code,w.is_day),i=nowIdx(WX),fi=fireLevel(WX.hourly,i),F=FIRE[fi],row=el('div','h-row'),r=el('div','h-wx'),tx=el('div','c'),st=el('div','h-stats'),tv=el('span','t');
-    PX.count(tv,w.temperature_2m,function(v){return Math.round(v)+'°'},'home-temp');
-    tx.append(k[1],mm('span',k[2]));r.append(WI(k[0],'e'),tv,tx);
-    [['Feels like',Math.round(w.apparent_temperature)+'°'],['Rain',(WX.hourly.precipitation_probability[i]||0)+'%'],['Wind',(w._obs&&w._obs.wind!=null?w._obs.wind:Math.round(w.wind_speed_10m))+' km/h']].forEach(function(x){var d=el('div');d.append(el('b',null,x[0]),el('span',null,x[1]));st.append(d)});row.append(r,st);c.append(row);
-    dmhActive().forEach(function(x){c.append(el('div','h-off','Official warning: '+x.kind))});
-    var sg=el('div','h-status');[{en:'Fire danger',word:F[1],l:fi>=3?2:fi>=1?1:0}].concat(wxAlerts()).forEach(function(x){var d=el('div','h-st l'+x.l),v=el('span');v.textContent=x.word||LV[x.l];d.append(el('b',null,x.en),v);sg.append(d)});c.append(sg);
-    c.append(el('span','muted',w._obs?'Live from '+w._obs.name+', '+w._obs.ago:wxSource))
-  }else c.append(PX.skCard());
-  td.append(riseOnce(c,'wx'));
-  var side=el('div','today-side'),dc=card('','#safety','Danger map','အန္တရာယ်မြေပုံ');
-  if(RISK){var lst=Object.keys(RISK.regions).map(function(n){return [n,RISK.regions[n].level]}).filter(function(x){return x[1]>0}).sort(function(x,y){return y[1]-x[1]});
-    if(lst.length){var pl=el('div','pills');lst.slice(0,4).forEach(function(x){pl.append(el('span','pill l'+x[1],x[0]+' · '+(x[1]>1?'Danger':'Be aware')))});if(lst.length>4)pl.append(el('span','pill','+'+(lst.length-4)+' more'));dc.append(pl)}
-    else dc.append(el('p','line','No state or region has a warning right now.'))}
-  else dc.append(PX.sk('t2'),PX.sk('t3'));
-  dc.append(el('span','go','Open the map'));
-  var qc=card('','#quakes','Latest earthquake','ငလျင်'),qr=QK.filter(function(q){return q.mm})[0];
-  if(qr){var ql=el('div','q-line');ql.append(el('b','big','M '+qr.mag.toFixed(1)),el('span',null,qr.where));qc.append(ql,el('p','line muted',qAgo(qr.time)+' · '+qWord(qr.mag)))}
-  else if(QK_T)qc.append(el('div','big','None'),el('p','line muted','No earthquakes in Myanmar in the last 30 days'));
-  else qc.append(PX.sk('t1'),PX.sk('t3'));
-  side.append(riseOnce(dc,'risk'),riseOnce(qc,'quake'));td.append(side);g.append(td);if(gd&&phone)g.append(gd);
-  g.append(secT('News','သတင်း','#all','All news'),homeNews());
-  g.append(secT('Daily life','နေ့စဉ်ဘဝ'));
-  var life=el('div','life');
-  var m=md(TODAY),d=card('','#calendar','Calendar','ပြက္ခဒိန်');d.append(mm('div',mmLine(m)),el('p','line muted','Myanmar Era '+m.my));var tdi=dayInfo(TODAY),nh=nextHoliday();if(tdi.pub.length)d.append(el('p','line hol-line','Today: '+tdi.pub.join(', ')));else if(nh)d.append(el('p','line muted','Next holiday: '+nh.name+', '+nh.dt[2]+' '+MON[nh.dt[1]-1].slice(0,3)));life.append(riseOnce(d,'cal'));
-  var pc=card('','#prices','Prices','ဈေးနှုန်း'),P=PRICES||{},L0=LOCALP||{};
-  [['US dollar'+(L0.usd_market!=null?', market':', official'),L0.usd_market!=null?ks(L0.usd_market):P.cbm&&P.cbm[0]?ks(P.cbm[0][1]):'–'],['Gold, 1 kyattha',L0.gold_ygea!=null?ks(L0.gold_ygea):P.gold_kyattha?ks(P.gold_kyattha):'–'],['Octane 92, 1 litre',L0.octane92!=null?ks(L0.octane92):'–'],['Diesel, 1 litre',L0.diesel!=null?ks(L0.diesel):'–']].forEach(function(x){var r=el('div','row');r.append(el('span',null,x[0]),el('b',null,x[1]));pc.append(r)});
-  pc.append(el('span','go','All prices'));life.append(riseOnce(pc,'prices'));
-  var en=card('','#enso','El Niño','အယ်လ်နီညို');
-  if(ENSO&&ENSO.weeks&&ENSO.weeks.length){var L=ENSO.weeks[ENSO.weeks.length-1],Ph=ensoPhase(L.n34);en.append(el('div','big',(L.n34>0?'+':'')+L.n34.toFixed(1)+'°C'),el('p','line',Ph[0]))}else en.append(PX.sk('t1'),PX.sk('t3'));
-  life.append(riseOnce(en,'enso'));
-  if(E&&E.words&&E.words[0]){var wv=E.words[0],wc=card('','#learn','Word of the day','ယနေ့စကားလုံး');wc.append(el('div','big',wv.term),mm('span',wv.mm),el('p','line muted',wv.meaning));life.append(riseOnce(wc,'word'))}
-  var ns=loadNotes().sort(function(x,y){return (x.date+x.time).localeCompare(y.date+y.time)}),dcn=ns.filter(due).length,rc=card('','#reminders','Reminders','မှတ်စု');
-  rc.append(el('div','big',dcn?dcn+' due':ns.length?String(ns.length):'None'),el('p','line muted',ns.length?ns[0].text:'Tap to add one'));life.append(riseOnce(rc,'notes'));
-  var sv=PX.savedList(),sc=card('','#saved','Saved stories','သိမ်းထားသောသတင်း');sc.append(el('div','big',sv.length?String(sv.length):'None'),el('p','line muted',sv.length?sv[0].title:'Tap the three dots on a story to save it'));life.append(riseOnce(sc,'saved'));
-  g.append(life);
+// States (UIUX §10): error with retry, stale source line, Myanmar clock time.
+function errBox(en,my,retry){var d=el('div','p-err'),t=el('p',null,T(en,my));d.setAttribute('role','status');d.append(img('img/r-bell.webp',32,32,'ic'),t);
+  if(retry){var b=el('button','p-sec',T('Try again','ထပ်စမ်းရန်'));b.type='button';b.onclick=function(){b.disabled=true;b.textContent=T('Loading','ဖွင့်နေသည်');retry()};d.append(b)}return d}
+function mmClock(t){var d=new Date(t+6.5*36e5),h=d.getUTCHours(),m=String(d.getUTCMinutes()).padStart(2,'0');return T((h%12||12)+':'+m+(h<12?' am':' pm'),(h<12?'နံနက် ':h<17?'နေ့လယ် ':'ညနေ ')+nm((h%12||12)+':'+m))}
+function staleLine(t,retry){var p=el('p','p-src p-stale');p.append(T('Last updated '+mmClock(t),mmClock(t)+' က နောက်ဆုံး အသစ်တင်')+' · ');var a=el('button','p-link',T('Refresh','ပြန်ဖွင့်ရန်'));a.type='button';a.onclick=retry;p.append(a);return p}
+function wxAt(){var w=WX&&WX.current;if(!w)return 0;if(w._obs)return Date.now()-w._obs.mins*6e4;var k=store('pd-wx');return k&&k.city===city?k.at:(w.time?Date.parse(w.time+':00+06:30'):0)}
+function skRow(){var d=el('div','p-li p-skrow');d.setAttribute('aria-hidden','true');d.append(el('span','sk p-skic'),el('span','sk t2'));return d}
+function ksN(n){return n==null?'—':nm(Math.round(n).toLocaleString('en-US'))+T(' Ks',' ကျပ်')}
+function tile(icon,label,val,src,stale){var d=el('div','p-tile');d.append(img(icon,32,32),el('p','p-k',label),el('p','p-v',val),el('p','p-s',src));if(stale)d.classList.add('stale');return d}
+// Prices shown on Today and in Life: [label, value, source line].
+function priceRows(){var P=PRICES||{},L0=LOCALP||{},wk=7*864e5,out=[];
+  function cb(c){return (P.cbm||[]).filter(function(x){return x[0]===c})[0]}
+  var u=cb('USD'),cbmWhen=P.cbm_date?T('Central Bank · '+P.cbm_date,'ဗဟိုဘဏ် · '+mmDate(P.cbm_date)):T('Central Bank','ဗဟိုဘဏ်');
+  out.push({k:'usd',icon:'img/l-dollar.webp',label:T('US dollar, official','အမေရိကန်ဒေါ်လာ (တရားဝင်)'),v:u?ksN(u[1]):'—',src:u?cbmWhen:T('Not updated this week','ဤအပတ် မပြင်ရသေးပါ')});
+  var gOk=L0.gold_ygea!=null&&Date.now()-Date.parse(L0.gold_at||0)<wk;
+  out.push({k:'gold',icon:'img/l-gold.webp',label:T('Gold, 1 kyattha','ရွှေ ၁ ကျပ်သား'),v:gOk?ksN(L0.gold_ygea):'—',src:gOk?T('Yangon market · ','ရန်ကုန်ဈေး · ')+since(L0.gold_at):T('Not updated this week','ဤအပတ် မပြင်ရသေးပါ')});
+  if(!gOk&&P.gold_kyattha)out[1]={k:'gold',icon:'img/l-gold.webp',label:T('Gold, world price, 1 kyattha','ရွှေ ကမ္ဘာ့ဈေး ၁ ကျပ်သား'),v:ksN(P.gold_kyattha),src:T('Converted at the official rate · ','တရားဝင်နှုန်းဖြင့် တွက်ချက် · ')+(mmDate(P.gold_when)||since(P.updated))};
+  var fOk=Date.now()-Date.parse(L0.fuel_at||0)<wk;
+  [['octane92',T('Octane 92, 1 litre','အောက်တိန်း ၉၂၊ ၁ လီတာ')],['diesel',T('Diesel, 1 litre','ဒီဇယ်၊ ၁ လီတာ')]].forEach(function(x){var ok=fOk&&L0[x[0]]!=null;out.push({k:x[0],icon:'img/l-fuel.webp',label:x[1],v:ok?ksN(L0[x[0]]):'—',src:ok?T('Yangon, this week · ','ရန်ကုန်၊ ဤအပတ် · ')+since(L0.fuel_at):T('Not updated this week','ဤအပတ် မပြင်ရသေးပါ')})});
+  return out}
+function drawBoard(){
+  var b=$('td-board');clear(b);var m=md(TODAY),nh=nextHoliday(),tdi=dayInfo(TODAY);
+  var c=el('a','p-tile wide');c.href='#life';var tx=el('div');
+  tx.append(el('p','p-big mm',mmLine(m)),el('p','p-sub',T('Myanmar Era '+m.my,'မြန်မာသက္ကရာဇ် '+mmNum(m.my))+' · '+(tdi.pub.length?T('Today: ','ယနေ့ - ')+(isMM()?hmm(tdi.pub[0]):tdi.pub[0]):nh?T('Next holiday: '+nh.name+', '+nh.dt[2]+' '+MON[nh.dt[1]-1].slice(0,3),'နောက်ရုံးပိတ်ရက် - '+hmm(nh.name)+'၊ '+MON_MY[nh.dt[1]-1]+' '+nm(nh.dt[2])):'')));
+  tx.firstChild.lang='my';c.append(img('img/l-calendar.webp',44,44),tx);b.append(c);
+  var pr=priceRows();b.append(tile(pr[0].icon,pr[0].label,pr[0].v,pr[0].src),tile(pr[1].icon,pr[1].label,pr[1].v,pr[1].src));
+  var mo=el('a','p-more',T('All prices, fuel too ›','ဈေးနှုန်းအားလုံး ›'));mo.href='#life';b.append(mo);
+}
+// Dates written in English by the feed script ("10 Dec 2026", "Dec 9"), shown in Burmese in Burmese mode.
+function mmDate(x){if(!x||!isMM())return x;return nm(String(x).replace(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?/g,function(m,a){return MON_MY['JanFebMarAprMayJunJulAugSepOctNovDec'.indexOf(a)/3]}))}
+var MON_MY=['ဇန်နဝါရီ','ဖေဖော်ဝါရီ','မတ်','ဧပြီ','မေ','ဇွန်','ဇူလိုင်','ဩဂုတ်','စက်တင်ဘာ','အောက်တိုဘာ','နိုဝင်ဘာ','ဒီဇင်ဘာ'];
+var SUBL={politics:['Politics','နိုင်ငံရေး'],business:['Business','စီးပွားရေး'],weather:['Weather','ရာသီဥတု'],sports:['Sports','အားကစား'],general:['',''],environment:['Environment','ပတ်ဝန်းကျင်']};
+var SECL={mm:['Myanmar','မြန်မာ'],rg:['Region','ဒေသတွင်း'],wd:['World','ကမ္ဘာ'],bz:['Business','စီးပွားရေး'],sp:['Sports','အားကစား'],tc:['Tech','နည်းပညာ']};
+function tagOf(i){var s=secOf(i),L=SECL[s];if(!L)return '';var t=T(L[0],L[1]);var sub=i.sub&&SUBL[i.sub]&&SUBL[i.sub][0]?T(SUBL[i.sub][0],SUBL[i.sub][1]):'';if(s==='rg'&&i.topic==='weather')sub=T('Weather','ရာသီဥတု');return sub&&s!=='bz'&&s!=='sp'?t+' · '+sub:t}
+function outlets(n){return n>1?T('reported by '+n+' outlets','သတင်းဌာန '+nm(n)+' ခု ဖော်ပြ'):''}
+function metaLine(i,withN){var p=el('p','p-meta');p.append(el('span',null,i.source),el('span',null,since(i.published)));if(withN&&i.n>1)p.append(el('span',null,outlets(i.n)));return p}
+// Myanmar stories for Today, best first: more outlets, then newer. Burmese mode prefers Burmese-language sources.
+function topMM(){if(!LIVE)return [];var rows=LIVE.items.filter(function(i){return secOf(i)==='mm'&&Date.now()-Date.parse(i.published)<36*36e5});
+  return rows.sort(function(x,y){var bx=isMM()&&x.topic==='burmese'?1:0,by=isMM()&&y.topic==='burmese'?1:0;return (by-bx)||((Math.min(y.n||1,5)+(y.img?1:0))-(Math.min(x.n||1,5)+(x.img?1:0)))||(y.published>x.published?1:-1)})}
+function topStory(i){var a=el('a','p-top-story');a.href=safe(i.url);a.target='_blank';a.rel='noopener';var tg=tagOf(i);a.append(newsPic(i,800));if(tg)a.append(el('p','p-tag',tg));a.append(el('p','p-hl',i.title),metaLine(i,true));if(/[က-႟]/.test(i.title))a.querySelector('.p-hl').lang='my';return a}
+function drawTodayNews(){var b=$('td-news');clear(b);if(!LIVE&&ERR.live){b.append(errBox("News couldn't load. Tap to try again.",'သတင်း ဖွင့်မရပါ။ ထပ်စမ်းပါ။',function(){ERR.live=0;drawTodayNews();pullLive()}));return}if(!LIVE){b.append(el('div','sk p-skimg'),el('span','sk t2'),el('span','sk t3'));return}
+  var r=topMM();if(!r.length){b.append(el('p','p-empty',T('No Myanmar stories yet this morning.','ယနေ့မနက် မြန်မာသတင်း မရှိသေးပါ')));return}
+  if(Date.now()-Date.parse(LIVE.updated)>2*36e5)b.append(staleLine(Date.parse(LIVE.updated),function(){pullLive()}));
+  b.append(topStory(r[0]));if(r[1]){var a=el('a','p-nl');a.href=safe(r[1].url);a.target='_blank';a.rel='noopener';var s=el('strong',null,r[1].title);if(/[က-႟]/.test(r[1].title))s.lang='my';a.append(s,metaLine(r[1]));b.append(a)}}
+function drawToday(){renderDateline();drawWx();drawAcross();drawBoard();drawTodayNews()}
+// Weather art follows the time of day in Myanmar.
+function wxArt(){var h=new Date(Date.now()+6.5*36e5).getUTCHours();return h>=5&&h<11?'img/bg-morning.webp':h>=11&&h<17?'img/weather-bg-afternoon.webp':'img/weather-bg-night.webp'}
+var WXIMG={sun:'w-clear-day',moon:'w-clear-night','pc-day':'w-partly','pc-night':'w-partly',cloud:'w-cloudy',fog:'w-haze',drizzle:'w-light-rain',rain:'w-light-rain',heavy:'w-rain',storm:'w-storm'};
+// Official warnings from Myanmar's weather department (DMH) issued in the last 24 hours.
+function dmhAge(x){return Date.now()-Date.parse(x.issued.replace(' ','T')+':00+06:30')}
+function official(){return dmhActive().filter(function(x){var a=dmhAge(x);return a>=-36e5&&a<864e5})}
+function lower1(s){return s.charAt(0).toLowerCase()+s.slice(1)}
+// One status for the town: ok (all clear), aw (be aware) or bad (warnings). Green only for all clear, red only for danger.
+function status(){
+  var town=cn(city),off=official(),al=WX?wxAlerts():[],fi=WX?fireLevel(WX.hourly,nowIdx(WX)):0,warn=[],watch=[];
+  off.forEach(function(x){warn.push(x.body||x.title)});
+  var tm=function(x){return isMM()&&window.PD_TR?nm(PD_TR(x)):x};al.forEach(function(x){if(x.l>1)warn.push(tm(x.msg));else if(x.l===1)watch.push(isMM()?x.mm+' - '+tm(x.msg):x.en+': '+lower1(x.msg))});
+  if(fi>=4)warn.push(T('Extreme fire danger. Do not burn anything outdoors.','မီးဘေးအန္တရာယ် အလွန်မြင့်'));else if(fi>=3)watch.push(T('Very high fire danger. Avoid open burning.','မီးဘေးအန္တရာယ် မြင့်'));
+  var air=AQ?T('Air: '+aqiWord(AQ.current.us_aqi)+'.','လေထု - '+({Good:'ကောင်း',Moderate:'အသင့်အတင့်'}[aqiWord(AQ.current.us_aqi)]||aqiWord(AQ.current.us_aqi))+'။'):'';
+  if(warn.length)return {k:'bad',n:warn.length,off:off,title:T(warn.length+(warn.length===1?' warning for ':' warnings for ')+town,cn(city)+'အတွက် သတိပေးချက် '+nm(warn.length)+' ခု'),text:warn.slice(0,2).map(function(x){return /[.။]$/.test(x)?x:x+'.'}).join(' ')};
+  if(watch.length)return {k:'aw',n:0,off:off,title:T('Be aware in '+town,cn(city)+'တွင် သတိထားရန်'),text:watch.slice(0,2).join('. ')+'.'};
+  return {k:'ok',n:0,off:off,title:T('All clear in '+town,cn(city)+'တွင် သတိပေးချက် မရှိပါ'),text:T('No storm, flood, fire or heat warning.','မုန်တိုင်း၊ ရေကြီး၊ မီး၊ အပူလွန် သတိပေးချက် မရှိပါ။')+(air?' '+air:'')};
+}
+var CHECK='<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.8"/>';
+function statusBox(st,cls){var d=el('div',cls+' '+st.k),t=el('div');
+  if(st.k==='ok'){var sv=PX.svg(CHECK);sv.setAttribute('width','22');sv.setAttribute('height','22');sv.setAttribute('fill','none');sv.setAttribute('stroke','currentColor');sv.setAttribute('stroke-width','2.4');sv.setAttribute('stroke-linecap','round');sv.style.color='var(--jade)';d.append(sv)}
+  else if(st.k==='bad'&&cls==='p-sum')d.append(img('img/r-cyclone.webp',40,40,''));
+  t.append(el('strong',null,st.title),el('span',null,st.text));d.append(t);return d}
+function wxSrcLine(){var w=WX.current,o=w._obs;
+  if(o)return T(o.name+' · updated '+o.ago,cn(city)+' အနီး မိုးလေဝသစခန်း · '+nm(o.mins)+' မိနစ်က');
+  var ws=wxSource.replace(/^Live from Open-Meteo, /,'');if(isMM())ws=ws.replace(/^(?:Saved(?: on this device)?|updated) (?:(\d+)(m|h|d) ago|(\d\d:\d\d))$/i,function(m,n,u,t){return t?nm(t)+' တွင် အသစ်တင်':nm(n)+({m:' မိနစ်က',h:' နာရီက',d:' ရက်က'})[u]+' သိမ်းထား'});return T('Open-Meteo forecast','Open-Meteo ခန့်မှန်းချက်')+(ws?' · '+(isMM()?ws:lower1(ws)):'')}
+function drawWx(){
+  var b=$('td-wx');
+  if(!WX&&ERR.wx){clear(b);b.className='p-wx';b.append(errBox("Weather couldn't load. Tap to try again.",'ရာသီဥတု ဖွင့်မရပါ။ ထပ်စမ်းပါ။',function(){ERR.wx=0;drawWx();loadWx()}));return}
+  if(!WX){if(!b.querySelector('.sk')){var o0=b.querySelector('img.p-art');clear(b);b.append(o0||img(wxArt(),420,300,'p-art'),el('div','p-scrim'));var sk=el('div','p-in');sk.append(el('span','sk t3'),el('span','sk p-sktemp'),el('span','sk t2'),el('span','sk t1'));b.append(sk)}return}
+  var old=b.querySelector('img.p-art');clear(b);var w=WX.current,k=code(w.weather_code,w.is_day),i=nowIdx(WX),D=WX.daily,st=status();
+  b.className='p-wx'+(st.k==='bad'?' bad':'');
+  // Keep the art element that is already on screen, so the picture is not painted twice.
+  var art=old&&old.getAttribute('src')===wxArt()?old:img(wxArt(),420,300,'p-art');art.fetchPriority='high';b.append(art,el('div','p-scrim'));
+  var inn=el('div','p-in'),tl=el('div','p-tline'),tv=el('span','serif p-temp',nm(Math.round(w.temperature_2m))+'°');
+  tl.append(tv,img('img/'+(WXIMG[k[0]]||'w-cloudy')+'.webp',46,46));
+  var rain=(WX.hourly.precipitation_probability[i]||0),feels=Math.round(w.apparent_temperature),hi=Math.round(D.temperature_2m_max[0]),wind=w._obs&&w._obs.wind!=null?w._obs.wind:Math.round(w.wind_speed_10m);
+  var fl=st.k==='bad'?T('Feels '+feels+'° · Rain '+rain+'% · Wind '+wind+' km/h','ခံစားရ '+nm(feels)+'° · မိုး '+nm(rain)+'% · လေ '+nm(wind)+' ကီလိုမီတာ/နာရီ'):T('Feels '+feels+'° · High '+hi+'° · Rain '+rain+'%','ခံစားရ '+nm(feels)+'° · အမြင့်ဆုံး '+nm(hi)+'° · မိုး '+nm(rain)+'%');
+  inn.append(el('p','p-lab',T('Weather · ','ရာသီဥတု · ')+cn(city)),tl,el('p','p-cond',T(k[1],k[2])),el('p','p-feels',fl));
+  b.append(inn,statusBox(st,'p-status'));
+  var ac=el('div','p-acts');
+  if(st.k==='bad'){var a1=el('a','p-pri red',T('What to do now','ယခု ဘာလုပ်ရမလဲ'));a1.href='#safety';var a2=el('a','p-sec red',T('Fire 191','မီးသတ် ၁၉၁'));a2.href='tel:191';ac.append(a1,a2)}
+  else{var f=el('a','p-pri',T('7-day forecast','၇ ရက် မိုးလေဝသ'));f.href='#weather';ac.append(f);
+    if(window.speechSynthesis){var lb=el('button','p-sec'),ls=el('span',null,T('Listen','နားထောင်ရန်'));lb.type='button';lb.append(img('img/u-listen.webp',20,20),ls);lb.onclick=function(){readAloud(ls)};ac.append(lb)}}
+  b.append(ac);
+  var stale=Date.now()-((store('pd-wx')||{}).at||Date.now())>2*36e5&&!w._obs;
+  var at=wxAt();if(at&&Date.now()-at>2*36e5)b.append(staleLine(at,function(){loadWx()}));else b.append(el('p','p-src',wxSrcLine()));
+}
+// Warning strip under the header and the count on the Safety tab. Only official Myanmar warnings make the strip.
+var DMHIMG={Cyclone:'r-cyclone','Strong wind':'r-cyclone','Heavy rainfall':'r-flood','Untimely rainfall':'r-flood',Tsunami:'r-flood'};
+function drawStatus(){if(typeof netState==='function')netState();
+  var st=status(),s=$('warnstrip'),off=st.off,bd=$('sf-badge');clear(s);s.hidden=!off.length;
+  if(off.length){var x=off[0],t=el('span');t.append(el('strong',null,x.title+(off.length>1?T(' (+'+(off.length-1)+' more)',' (+'+nm(off.length-1)+')'):'')),el('small',null,T('DMH official warning · ','မိုးလေဝသ တရားဝင်သတိပေးချက် · ')+since(dmhAge(x)>0?Date.now()-dmhAge(x):Date.now())));
+    s.append(img('img/'+(DMHIMG[x.kind]||'r-bell')+'.webp',34,34,''),t,el('b',null,T('Details','အသေးစိတ်')))}
+  bd.hidden=!st.n;bd.textContent=nm(st.n);bd.setAttribute('aria-label',T(st.n+' warnings',nm(st.n)+' သတိပေးချက်'));
+}
+/* Dev only: ?demo=warning fakes one official warning so the warning-day screens can be checked. Nothing is stored. */
+var DEMO=/[?&]demo=warning\b/.test(location.search);
+function demoDmh(j){if(!DEMO)return j;var t=new Date(Date.now()+6.5*36e5-40*6e4).toISOString().slice(0,16).replace('T',' ');
+  j=j||{items:[]};j.items=[{kind:'Cyclone',title:'Cyclone watch · Bay of Bengal',body:'Heavy rain from Thursday night, strong wind on the coast',issued:t,active:true,url:'https://www.moezala.gov.mm/en/cyclone-warning'}].concat(j.items.filter(function(x){return x.kind!=='Cyclone'}));return j}
+function demoRisk(j){if(!DEMO||!j)return j;j.regions.Yangon={level:2,why:['Official cyclone warning','Heavy rain forecast, 60 mm in a day']};j.regions.Ayeyarwady={level:2,why:['Flood risk in low-lying towns, from Friday']};j.regions.Bago={level:1,why:['Heavy rain forecast']};j.regions.Mon={level:1,why:['Strong wind on the coast']};['Kachin','Shan'].forEach(function(n){j.regions[n]={level:0,why:[]}});return j}
+function demoWx(){if(!DEMO||!WX)return;var c=WX.current;c.weather_code=65;c.temperature_2m=26;c.apparent_temperature=28;c.wind_speed_10m=45;c.wind_gusts_10m=80;c._obs=null;WX.hourly.precipitation_probability=WX.hourly.precipitation_probability.map(function(){return 90});WX.daily.precipitation_sum[0]=60}
+/* Share today's brief: one 1080×1350 picture (always the dark theme) for Viber and Telegram family groups. */
+var BC={bg:'#140D09',card:'#21170F',card2:'#2B1F15',ink:'#F3E9D6',soft:'#C2B293',gold:'#DDB35A',hi:'#F6DE9A',line:'#3A2C1E',jade:'#5CC4AA',red:'#FF9C84',okbg:'#16251F',badbg:'#3A1A14',awbg:'#2E2312'};
+var SITE_URL='https://parabaikdaily.com/';
+function loadImg(src){return new Promise(function(ok){var i=new Image();i.onload=function(){ok(i)};i.onerror=function(){ok(null)};i.src=src})}
+// Break text into lines that fit. Burmese often has few spaces, so long runs are split by grapheme.
+function wrapLines(c,txt,w,max){var parts=[],seg=window.Intl&&Intl.Segmenter?new Intl.Segmenter('my',{granularity:'word'}):null;
+  if(seg)Array.from(seg.segment(txt)).forEach(function(x){parts.push(x.segment)});else parts=txt.split(/(\s+)/);
+  var lines=[],cur='';parts.forEach(function(p){var t=cur+p;if(c.measureText(t.trim()).width<=w||!cur.trim()){cur=t}else{lines.push(cur.trim());cur=p.trimStart()}});if(cur.trim())lines.push(cur.trim());
+  if(lines.length>max){lines=lines.slice(0,max);var l=lines[max-1];while(l&&c.measureText(l+'…').width>w)l=l.slice(0,-1);lines[max-1]=l+'…'}return lines}
+function briefData(){var w=WX&&WX.current,k=w?code(w.weather_code,w.is_day):null,st=status(),m=md(TODAY);
+  var heads=topMM().slice(0,3);if(heads.length<3&&LIVE)heads=heads.concat(LIVE.items.filter(function(i){return heads.indexOf(i)<0&&secOf(i)}).slice(0,3-heads.length));
+  return {date:T(TODAY[2]+' '+MON[TODAY[1]-1].slice(0,3)+' '+TODAY[0],nm(TODAY[2])+' '+MON_MY[TODAY[1]-1]+' '+nm(TODAY[0])),mmdate:mmLine(m),town:cn(city),
+    temp:w?nm(Math.round(w.temperature_2m))+'°':'—',cond:k?T(k[1],k[2]):'',hi:WX?T('High '+Math.round(WX.daily.temperature_2m_max[0])+'°','အမြင့်ဆုံး '+nm(Math.round(WX.daily.temperature_2m_max[0]))+'°'):'',
+    icon:k?'img/'+(WXIMG[k[0]]||'w-cloudy')+'.webp':null,st:st,heads:heads.map(function(i){return [i.title,i.source]})}}
+function drawBrief(){var cv=document.createElement('canvas');cv.width=1080;cv.height=1350;var c=cv.getContext('2d'),d=briefData(),mmode=isMM();
+  var body=(mmode?'"Noto Sans Myanmar",':'')+'"Hanken Grotesk","Noto Sans Myanmar",sans-serif',disp='"Cormorant Garamond","Noto Sans Myanmar",serif';
+  var fonts=['600 80px "Cormorant Garamond"','700 200px "Cormorant Garamond"','400 40px "Hanken Grotesk"','600 40px "Hanken Grotesk"','400 40px "Noto Sans Myanmar"','600 40px "Noto Sans Myanmar"','700 40px "Noto Sans Myanmar"'];
+  return Promise.all(fonts.map(function(f){return document.fonts?document.fonts.load(f,'Aa မြန်မာ').catch(function(){}):0}).concat([loadImg('img/divider-dark.webp'),d.icon?loadImg(d.icon):null])).then(function(r){var div=r[fonts.length],ic=r[fonts.length+1];
+    c.fillStyle=BC.bg;c.fillRect(0,0,1080,1350);
+    function rr(x,y,w,h,rad,fill,stroke){c.beginPath();c.moveTo(x+rad,y);c.arcTo(x+w,y,x+w,y+h,rad);c.arcTo(x+w,y+h,x,y+h,rad);c.arcTo(x,y+h,x,y,rad);c.arcTo(x,y,x+w,y,rad);c.closePath();if(fill){c.fillStyle=fill;c.fill()}if(stroke){c.strokeStyle=stroke;c.lineWidth=3;c.stroke()}}
+    rr(48,48,984,1254,48,BC.card,BC.line);
+    c.textBaseline='alphabetic';c.fillStyle=BC.hi;c.font='600 84px '+disp;c.fillText('Parabaik Daily',100,170);
+    c.font='400 36px '+body;c.fillStyle=BC.soft;c.fillText(d.date+' · '+d.town,100,235);
+    c.font='400 32px "Noto Sans Myanmar",sans-serif';c.fillStyle=BC.gold;c.fillText(d.mmdate,100,292);
+    c.fillStyle=BC.hi;c.font=mmode?'700 128px "Noto Sans Myanmar",sans-serif':'700 180px '+disp;var tb=mmode?470:480;c.fillText(d.temp,96,tb);var tw=c.measureText(d.temp).width;
+    if(ic)c.drawImage(ic,120+tw,tb-130,110,110);
+    var cx=Math.max(120+tw+140,520);c.fillStyle=BC.ink;c.font='600 48px '+body;var cl=wrapLines(c,d.cond,980-cx,2),clh=mmode?72:60;cl.forEach(function(l,i){c.fillText(l,cx,tb-90+i*clh)});
+    c.fillStyle=BC.soft;c.font='400 38px '+body;c.fillText(d.hi,cx,tb-90+cl.length*clh+8);
+    var sk=d.st.k,sb=sk==='ok'?BC.okbg:sk==='bad'?BC.badbg:BC.awbg,sc=sk==='ok'?BC.jade:sk==='bad'?BC.red:BC.hi,top=tb+(mmode?80:44);
+    c.font='600 44px '+body;var slh=mmode?70:58,sl=wrapLines(c,d.st.title,824,2),sh=sl.length*slh+44;rr(100,top,880,sh,28,sb);c.fillStyle=sc;sl.forEach(function(l,i){c.fillText(l,140,top+slh-4+i*slh)});
+    var y=top+sh+64;c.font='600 30px '+body;c.fillStyle=BC.gold;c.fillText(T('TOP NEWS','ထိပ်တန်း သတင်း'),100,y);y+=58;
+    d.heads.forEach(function(h,n){var my=/[က-႟]/.test(h[0]),lh=my?60:48;c.font='600 '+(my?36:38)+'px '+(my?'"Noto Sans Myanmar",':'')+'"Hanken Grotesk","Noto Sans Myanmar",sans-serif';
+      var room=Math.floor((1160-y-40)/lh)+1;if(room<1||y>1110)return;var ls=wrapLines(c,h[0],810,Math.min(2,room));
+      c.fillStyle=BC.hi;c.fillText(nm(n+1)+'.',100,y);c.fillStyle=BC.ink;ls.forEach(function(l,i){c.fillText(l,170,y+i*lh)});y+=(ls.length-1)*lh+(my?60:42);
+      c.font='400 28px '+body;c.fillStyle=BC.soft;c.fillText(h[1],170,y);y+=62});
+    if(div)c.drawImage(div,100,1180,360,Math.round(360*div.height/div.width));
+    c.font='600 36px "Hanken Grotesk",sans-serif';c.fillStyle=BC.gold;c.textAlign='right';c.fillText('parabaikdaily.com',980,1225);c.textAlign='left';
+    return cv})}
+function openShare(btn){var cvP=drawBrief();
+  PX.sheet("Today's brief",'ယနေ့ အကျဉ်းချုပ်',function(b,close){
+    var pv=el('img','p-brief');pv.alt=T('Preview of the picture that will be shared','မျှဝေမည့်ပုံ နမူနာ');pv.width=1080;pv.height=1350;b.append(pv);
+    var acts=el('div','p-shacts'),msg=el('p','p-src');msg.setAttribute('role','status');
+    var name='parabaik-brief-'+iso(TODAY)+'.png',blobP=cvP.then(function(cv){pv.src=cv.toDataURL('image/png');return new Promise(function(ok){cv.toBlob(ok,'image/png')})});
+    function save(){blobP.then(function(bl){var a=el('a');a.href=URL.createObjectURL(bl);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},4000);msg.textContent=T('Picture saved. Open Viber or Telegram and send it from your photos.','ပုံ သိမ်းပြီး။ Viber သို့မဟုတ် Telegram ကိုဖွင့်ပြီး ဓာတ်ပုံများထဲမှ ပို့ပါ။')})}
+    var sh=el('button','p-pri p-viber',T('Share to Viber or Telegram','Viber / Telegram သို့ ပို့ရန်'));sh.type='button';
+    sh.onclick=function(){blobP.then(function(bl){var f=window.File?new File([bl],name,{type:'image/png'}):null,data={files:f?[f]:[],title:T("Today's brief · Parabaik Daily",'ယနေ့ အကျဉ်းချုပ် · Parabaik Daily'),text:SITE_URL};
+      if(f&&navigator.canShare&&navigator.canShare({files:[f]}))return navigator.share(data).then(function(){msg.textContent=T('Shared.','ပို့ပြီး။')}).catch(function(e){if(e&&e.name!=='AbortError')save()});save()})};
+    var sv=el('button','p-sec',T('Save picture','ပုံ သိမ်းရန်'));sv.type='button';sv.onclick=save;
+    var cp=el('button','p-sec',T('Copy link','လင့်ခ် ကူးရန်'));cp.type='button';cp.onclick=function(){(navigator.clipboard?navigator.clipboard.writeText(SITE_URL):Promise.reject()).then(function(){msg.textContent=T('Link copied.','လင့်ခ် ကူးပြီး။')},function(){msg.textContent=SITE_URL})};
+    acts.append(sh,sv,cp);b.append(acts,msg);setTimeout(function(){sh.focus()},0);
+  },'p-sheet');
+}
+$('share-open').onclick=function(){openShare(this)};
+window.PD_BRIEF=drawBrief;
+// Safety tab: summary, regions, live hazards, emergency numbers (static in index.html) and what-to-do guides.
+// The old safety view (danger map, fire hotspot map, air and river) stays below as #sf-map.
+function ensoLine(){if(!ENSO||!ENSO.weeks||!ENSO.weeks.length)return null;var v=ENSO.weeks[ENSO.weeks.length-1].n34,a=Math.abs(v),
+  st=a>=2?T('Very strong','အလွန်ပြင်း'):a>=1.5?T('Strong','ပြင်း'):a>=1?T('Moderate','အသင့်အတင့်'):a>=.5?T('Weak','အားနည်း'):'';
+  if(v>=.5)return [T('El Niño · ','အယ်လ်နီညို · ')+(v>0?'+':'')+nm(v.toFixed(1))+'°C',st+T(' · hotter, drier months ahead',' · ပိုပူပြီး ပိုခြောက်သွေ့မည့် လများ')];
+  if(v<=-.5)return [T('La Niña · ','လာနီညာ · ')+nm(v.toFixed(1))+'°C',st+T(' · wetter months ahead',' · မိုးပိုများမည့် လများ')];
+  return [T('El Niño · neutral','အယ်လ်နီညို · ပုံမှန်'),T('No strong push either way','သိသာသော သက်ရောက်မှု မရှိ')]}
+// Danger-level reasons come from scripts/fetch_feeds.py risk() as short English templates; in Burmese mode they are translated.
+// "Reported: <headline>" keeps the headline as published.
+var WHY=[[/^Very heavy rain forecast, (\d+) mm in a day$/,'တစ်ရက်အတွင်း မိုး $1 မီလီမီတာ အလွန်သည်းထန်နိုင်'],[/^Heavy rain forecast, (\d+) mm in a day$/,'တစ်ရက်အတွင်း မိုး $1 မီလီမီတာ သည်းထန်နိုင်'],
+ [/^Damaging wind gusts forecast, (\d+) km\/h$/,'အန္တရာယ်ရှိ လေပြင်း တစ်နာရီ $1 ကီလိုမီတာ ခန့်မှန်း'],[/^Strong wind gusts forecast, (\d+) km\/h$/,'လေပြင်း တစ်နာရီ $1 ကီလိုမီတာ ခန့်မှန်း'],
+ [/^Dangerous heat, feels like (\d+)°$/,'အန္တရာယ်ရှိ အပူ၊ ခံစားရ $1°'],[/^High heat, feels like (\d+)°$/,'အပူမြင့်၊ ခံစားရ $1°'],
+ [/^Magnitude ([\d.]+) earthquake in the last day$/,'နောက်ဆုံးတစ်ရက်အတွင်း ပြင်းအား $1 ငလျင်'],[/^Reported: /,'သတင်း - '],
+ [/^Official (.+) warning$/,function(m,k){return 'တရားဝင် '+({cyclone:'မုန်တိုင်း','strong wind':'လေပြင်း','heavy rainfall':'မိုးသည်း','untimely rainfall':'အချိန်မဲ့မိုး',tsunami:'ဆူနာမီ'}[k]||k)+' သတိပေးချက်'}],
+ [/^([\d.]+) mm of rain measured at (.+) in 24 hours$/,'၂၄ နာရီအတွင်း $2 တွင် မိုး $1 မီလီမီတာ တိုင်းတာ'],[/^Thunderstorm reported at (.+) weather station$/,'$1 မိုးလေဝသစခန်းတွင် မိုးကြိုးမုန်တိုင်း'],
+ [/^(\d+) fire hotspots seen by satellite$/,'ဂြိုဟ်တုမှ မီးပွင့်ရာ $1 နေရာ တွေ့'],[/^Official cyclone warning$/,'တရားဝင် မုန်တိုင်း သတိပေးချက်'],[/^Flood risk in low-lying towns, from Friday$/,'သောကြာနေ့မှစ၍ နိမ့်ဝှမ်းမြို့များ ရေကြီးနိုင်'],[/^Strong wind on the coast$/,'ကမ်းရိုးတန်းတွင် လေပြင်း'],[/^Heavy rain forecast$/,'မိုးသည်းနိုင်'],[/^Heavy rain forecast, (\d+) mm in a day$/,'တစ်ရက်အတွင်း မိုး $1 မီလီမီတာ သည်းထန်နိုင်']];
+function whyT(y){if(!isMM())return y;for(var i=0;i<WHY.length;i++)if(WHY[i][0].test(y)){var r=y.replace(WHY[i][0],WHY[i][1]);return /^သတင်း - /.test(r)?r:nm(r)}return y}
+var GUIDE=[[0,'r-quake'],[1,'r-flood'],[3,'r-fire'],[2,'r-cyclone']];
+function drawSafety(){
+  var st=status(),R=regions(),town=cn(city),sm=$('sf-sum');clear(sm);
+  var aw=R?R.filter(function(x){return x.l===1}).length:0,chk=RISK?T(' Checked '+since(RISK.updated)+'.',' '+since(RISK.updated)+' စစ်ဆေးထား။'):'';
+  if(st.k==='ok'||st.k==='aw'&&!st.n){var s2={k:st.k==='ok'?'ok':'aw',title:st.k==='ok'?T('No danger warnings for '+town,town+'အတွက် အန္တရာယ် သတိပေးချက် မရှိပါ'):st.title,
+    text:(st.k==='aw'?st.text+' ':'')+(aw?T(aw+(aw===1?' region is':' regions are')+' on "be aware".','ဒေသ '+nm(aw)+' ခု သတိထားရန်။'):T('No region is on alert.','သတိပေးထားသော ဒေသ မရှိပါ။'))+chk};sm.append(statusBox(s2,'p-sum'))}
+  else sm.append(statusBox(st,'p-sum'));
+  var rg=$('sf-reg');clear(rg);rg.className='p-reg';
+  if(!R&&ERR.risk)rg.append(errBox("Danger levels couldn't load.",'အန္တရာယ်အဆင့် ဖွင့်မရပါ။',function(){loadRisk()}));
+  else if(!R){for(var k=0;k<4;k++)rg.append(el('span','sk t2'))}
+  else if(!R.length)rg.append(el('p','p-empty',T('No state or region has a warning right now.','သတိပေးထားသော ပြည်နယ်/တိုင်း မရှိပါ။')));
+  else R.forEach(function(x){var d=el('details',x.l>1?'dg':'aw'),su=el('summary',null,regName(x.n)+' · '+(x.l>1?T('Warning','သတိပေးချက်'):T('Be aware','သတိထားရန်')));var ul=el('ul');x.why.forEach(function(y){ul.append(el('li',null,whyT(y)))});if(!x.why.length)ul.append(el('li',null,T('See the danger map below.','အောက်ရှိ မြေပုံကို ကြည့်ပါ။')));d.append(su,ul);rg.append(d)});
+  $('sf-mapbtn').onclick=function(){$('sf-map').scrollIntoView({block:'start'})};
+  var hz=$('sf-haz');clear(hz);
+  st.off.forEach(function(x){hz.append(row('#safety','img/'+(DMHIMG[x.kind]||'r-bell')+'.webp',x.title,T('DMH official warning · ','မိုးလေဝသ တရားဝင် · ')+since(Date.now()-dmhAge(x)),true))});
+  var q=lastQuake();
+  if(q)hz.append(row('#quakes','img/s-quake.webp',T('Earthquake · M ','ငလျင် · ')+nm(q.mag.toFixed(1)),q.where+' · '+since(q.time)+' · '+srcName(q)));
+  else hz.append(ERR.qk&&!QK_T?row('#quakes','img/s-quake.webp',T('Earthquakes','ငလျင်'),T("Couldn't load. Tap to open the earthquake page.",'ဖွင့်မရပါ။ ငလျင်စာမျက်နှာ ဖွင့်ရန် နှိပ်ပါ။')):QK_T?row('#quakes','img/s-quake.webp',T('Earthquakes','ငလျင်'),T('No strong earthquakes in the last 3 days · USGS, EMSC','နောက်ဆုံး ၃ ရက် ပြင်းထန်သော ငလျင် မရှိ')):skRow());
+  hz.append(!WX&&ERR.wx?errBox("Weather couldn't load.",'ရာသီဥတု ဖွင့်မရပါ။',function(){ERR.wx=0;loadWx()}):WX?row('#weather','img/s-cyclone.webp',T('Weather · 7 days','ရာသီဥတု · ၇ ရက်'),town+' · '+wxSrcLine()):skRow());
+  var hot=HS?HS.points.filter(function(p){return p[2]}).length:null,hr=row('#safety','img/s-fire.webp',T('Fire hotspots','မီးပွင့်ရာနေရာများ'),HS?T(hot+' heat detections in Myanmar · NASA FIRMS · '+HS.date,'မြန်မာတွင် '+nm(hot)+' နေရာ · NASA FIRMS · '+nm(HS.date)):T('Satellite map · NASA FIRMS','ဂြိုဟ်တုမြေပုံ · NASA FIRMS'));
+  hr.onclick=function(e){e.preventDefault();var h=$('hot-holder')||$('sf-map');h.scrollIntoView({block:'start'})};hz.append(hr);
+  if(AQ){var v=AQ.current.us_aqi,ar=row('#safety','img/s-air.webp',T('Air · ','လေထု · ')+aqiWord(v),T('Index '+v+' in '+town+' · Open-Meteo','ညွှန်းကိန်း '+nm(v)+' · Open-Meteo'),v>150);ar.onclick=function(e){e.preventDefault();$('sf-map').scrollIntoView({block:'start'})};hz.append(ar)}
+  var en=ensoLine();if(en)hz.append(row('#enso','img/s-elnino.webp',en[0],en[1]+' · NOAA'));
+  var g=$('sf-guides');if(!g.firstChild||g.dataset.l!==String(window.PD_LANG)){clear(g);g.dataset.l=String(window.PD_LANG);
+    GUIDE.forEach(function(z){var x=DO[z[0]],d=el('details'),su=el('summary'),ol=el('ol');su.append(img('img/'+z[1]+'.webp',32,32,'ic'),el('span',null,isMM()?x[1]:(x[0]==='Storm or cyclone'?'Cyclone':x[0])));x[2].forEach(function(r){var li=el('li',null,isMM()?r[1]:r[0]);if(isMM())li.lang='my';ol.append(li)});d.append(su,ol);g.append(d)})}
+  renderSafety();
+}
+// Life tab: calendar card with the next 3 public holidays, prices table, Learn cards from edition.json.
+function nextHolidays(n){var out=[],last='';for(var i=1;i<400&&out.length<n;i++){var d=new Date(Date.UTC(TODAY[0],TODAY[1]-1,TODAY[2]+i)),dt=[d.getUTCFullYear(),d.getUTCMonth()+1,d.getUTCDate()],x=dayInfo(dt);
+  if(x.pub.length&&x.pub[0]!==last){out.push({dt:dt,name:x.pub[0]});last=x.pub[0]}else if(!x.pub.length)last=''}return out}
+function shortDate(dt){return T(dt[2]+' '+MON[dt[1]-1].slice(0,3),MON_MY[dt[1]-1]+' '+nm(dt[2]))}
+function drawLife(){
+  var c=$('lf-cal');clear(c);var m=md(TODAY),w=wd(TODAY),tdi=dayInfo(TODAY),a=el('a','p-calin');a.href='#calendar';
+  var tx=el('div'),big=el('p','big',mmLine(m));big.lang='my';
+  var extra=tdi.pub.length?(isMM()?hmm(tdi.pub[0]):tdi.pub[0]):tdi.rel.length?(isMM()?hmm(tdi.rel[0]):tdi.rel[0]):'';
+  tx.append(big,el('p','p-sub',T(WDN[w],tr(WDN[w])+'နေ့')+' · '+T('Myanmar Era '+m.my,'မြန်မာသက္ကရာဇ် '+mmNum(m.my))+(extra?' · '+extra:'')));
+  a.append(img('img/l-calendar.webp',44,44,'ic'),tx);c.append(a);
+  var ul=el('ul','p-hol');if(!HOL)ul.setAttribute('aria-busy','true');
+  nextHolidays(3).forEach(function(h){var li=el('li');li.append(el('span',null,isMM()?hmm(h.name):h.name),el('b',null,shortDate(h.dt)));ul.append(li)});
+  c.append(ul,el('p','p-src',T('Public holidays: ','ရုံးပိတ်ရက်များ - ')+(HOL?T('official list','တရားဝင်စာရင်း'):T('calculated','တွက်ချက်ထား'))));
+  var pb=$('lf-prices');clear(pb);var t=el('table','p-ptab'),tb=el('tbody');t.append(tb);
+  priceRows().forEach(function(r){var tr2=el('tr'),td=el('td',null,r.label);td.append(el('small',null,r.src));var v=el('td',null,r.v);if(r.v==='—')v.setAttribute('aria-label',T('No price','ဈေးနှုန်း မရှိ'));tr2.append(td,v);tb.append(tr2)});
+  if(!PRICES&&!LOCALP)pb.append(el('p','p-src',T('Loading prices','ဈေးနှုန်းများ ဖွင့်နေသည်')));pb.append(t);
+  var lb=$('lf-learn');clear(lb);
+  if(E&&E.words&&E.words.length){var v=E.words[0],wc=el('a','p-card');wc.href='#learn';var lab=el('p','p-lab');lab.append(img('img/l-word.webp',24,24,'ic'),el('span',null,T('Word of the day','ယနေ့ စကားလုံး')));
+    var hw=el('p','p-word');hw.append(el('strong',null,v.term),' ',el('span','mm',v.mm));hw.lastChild.lang='my';wc.append(lab,hw,el('p','p-mean',v.meaning));lb.append(wc)}
+  if(E&&E.history){var hc=el('a','p-card');hc.href='#learn';var hl=el('p','p-lab');hl.append(img('img/l-history.webp',24,24,'ic'),el('span',null,T(E.history.label,E.history.label==='On this day'?'ဒီနေ့ သမိုင်းတွင်':'ဤလ သမိုင်းတွင်')));hc.append(hl,el('p','p-mean',E.history.title+'. '+E.history.body),el('p','p-src',T('Source: ','ရင်းမြစ် - ')+E.history.source.name));lb.append(hc)}
+  if(!E)lb.append(ERR.ed?errBox("Today's learning cards couldn't load.",'ယနေ့ လေ့လာစရာ ဖွင့်မရပါ။',function(){location.reload()}):el('span','sk t3'),ERR.ed?'':el('span','sk t2'));
+  lb.append(row('#learn','img/l-birthday.webp',T('Your Burmese birthday','သင့် မြန်မာ မွေးနေ့'),T('Find your birth weekday and planet','မွေးနေ့ နံနှင့် ဂြိုဟ် ရှာရန်')));
+}
+// Alerts tab: three steps on top of the existing push code (pushSub, enablePush, disablePush, savePrefs, testPush).
+// Same localStorage keys (pd-push, pd-prefs) and the same Worker endpoints as before.
+var ALT_OTHER=false;
+function drawAlerts(){
+  var b=$('al-box');clear(b);var p=getPrefs(),st=pushState(),cities=p.cities||[],one=cities.length===1?cities[0]:null;
+  var msg=el('p','p-src');msg.setAttribute('role','status');
+  function save(np){if(pushState()!=='on'){store('pd-prefs',np);msg.textContent=T('Saved on this phone. Turn on alerts to start getting them.','ဤဖုန်းတွင် သိမ်းပြီး။ သတိပေးချက် ဖွင့်ပါ။');return}
+    msg.textContent=T('Saving','သိမ်းနေသည်');savePrefs(np).then(function(){msg.textContent=T('Saved.','သိမ်းပြီး။')}).catch(function(e){msg.textContent=e.message})}
+  if(st==='on'){var on=el('div','p-sum ok'),t=el('div');t.append(el('strong',null,T('Alerts are on for this phone','ဤဖုန်းတွင် သတိပေးချက် ဖွင့်ထားသည်')),el('span',null,T('Changes below save straight away.','ပြောင်းလဲမှုများ ချက်ချင်း သိမ်းသည်။')));on.append(t);b.append(on)}
+  var steps=el('div','p-steps');
+  // 1 · town
+  var s1=el('section','p-step'),tw=el('div','p-towns');s1.append(el('h3',null,T('Your town','သင့်မြို့')));
+  var main=['Yangon','Mandalay','Naypyitaw','Mawlamyine'],picked=one||(cities.length?'__many':'');
+  function tbtn(v,lab){var x=el('button',null,lab);x.type='button';x.setAttribute('aria-pressed',String(v===picked||(v===''&&!cities.length)));x.onclick=function(){var np=getPrefs();np.cities=v?[v]:[];ALT_OTHER=false;save(np);drawAlerts()};return x}
+  main.forEach(function(c){tw.append(tbtn(c,cn(c)))});tw.append(tbtn('',T('All of Myanmar','မြန်မာတစ်နိုင်ငံလုံး')));
+  var oth=el('button',null,one&&main.indexOf(one)<0?cn(one)+' ▾':T('Other town…','အခြားမြို့…'));oth.type='button';oth.setAttribute('aria-pressed',String(!!one&&main.indexOf(one)<0));oth.setAttribute('aria-expanded',String(ALT_OTHER));oth.onclick=function(){ALT_OTHER=!ALT_OTHER;drawAlerts()};tw.append(oth);s1.append(tw);
+  if(ALT_OTHER){var lb=el('label','p-sel'),sel=el('select');lb.append(el('span',null,T('Choose a town','မြို့ ရွေးပါ')),sel);sel.append(el('option',null,'—'));prefCities().forEach(function(c){var o=el('option',null,cn(c));o.value=c;if(c===one)o.selected=true;sel.append(o)});sel.onchange=function(){if(!sel.value||sel.value==='—')return;var np=getPrefs();np.cities=[sel.value];ALT_OTHER=false;save(np);drawAlerts()};s1.append(lb)}
+  s1.append(el('p','p-src',T('Weather alerts are for this town. Earthquakes and official warnings cover all of Myanmar.','ရာသီဥတု သတိပေးချက်များမှာ ဤမြို့အတွက်သာ။ ငလျင်နှင့် တရားဝင် သတိပေးချက်များမှာ တစ်နိုင်ငံလုံး။')));steps.append(s1);
+  // 2 · what
+  var s2=el('section','p-step');s2.append(el('h3',null,T('What to alert you about','ဘာအကြောင်း သတိပေးမလဲ')));
+  function sw(name,title,sub,checked,fn){var l=el('label','p-tg'),c=el('input'),tx=el('span');c.type='checkbox';c.name=name;c.checked=checked;tx.append(title,el('small',null,sub));l.append(tx,c,el('span','p-sw'));c.onchange=function(){var np=getPrefs();fn(np,c.checked);save(np)};return l}
+  s2.append(sw('quakes',T('Earthquakes','ငလျင်'),T('In or near Myanmar, magnitude 4 and above','မြန်မာနှင့် အနီး၊ ပြင်းအား ၄ နှင့်အထက်'),p.quakes!==false,function(np,v){np.quakes=v}),
+    sw('minMag',T('Strong earthquakes only','ပြင်းထန်သော ငလျင်သာ'),T('Magnitude 5 and above','ပြင်းအား ၅ နှင့်အထက်'),p.minMag===5,function(np,v){np.minMag=v?5:4}),
+    sw('official',T('Storms and floods','မုန်တိုင်းနှင့် ရေကြီး'),T('Official warnings from Myanmar\'s weather department','မိုးလေဝသဌာန၏ တရားဝင် သတိပေးချက်'),p.official!==false,function(np,v){np.official=v}),
+    sw('weather',T('Weather in your town','သင့်မြို့ ရာသီဥတု'),T('Heavy rain, strong wind and extreme heat','မိုးသည်း၊ လေပြင်း၊ အပူလွန်'),p.weather!==false,function(np,v){np.weather=v}),
+    sw('news',T('Breaking news','သတင်းထူး'),T('Major stories only, at most a few a day','အရေးကြီးသတင်းသာ၊ တစ်နေ့ အနည်းငယ်'),p.news!==false,function(np,v){np.news=v}));
+  steps.append(s2);
+  // 3 · quiet
+  var s3=el('section','p-step');s3.append(el('h3',null,T('Quiet at night','ညဘက် တိတ်ဆိတ်')),sw('quiet',T('10 pm to 6 am','ည ၁၀ နာရီ မှ မနက် ၆ နာရီ'),T('Official warnings and earthquakes of 5 and above still come through','တရားဝင် သတိပေးချက်နှင့် ပြင်းအား ၅ အထက် ငလျင်များ ဆက်ရောက်မည်'),!!p.quiet,function(np,v){np.quiet=v}));steps.append(s3);
+  b.append(steps);
+  var act=el('div','p-alact');
+  if(st==='off'){var en=el('button','p-pri',T('Turn on alerts','သတိပေးချက် ဖွင့်ရန်'));en.type='button';en.onclick=function(){en.disabled=true;msg.textContent=T('Asking your browser','ဘရောက်ဇာကို မေးနေသည်');enablePush().then(function(){return savePrefs(getPrefs())}).then(function(){drawAlerts();PX.toast(T('Alerts are on.','သတိပေးချက် ဖွင့်ပြီး'))}).catch(function(e){msg.textContent=e.message;en.disabled=false})};act.append(en)}
+  else if(st==='on'){var te=el('button','p-sec',T('Send a test alert','စမ်းသပ် သတိပေးချက် ပို့ရန်')),of=el('button','p-sec',T('Turn off','ပိတ်ရန်'));te.type=of.type='button';
+    te.onclick=function(){te.disabled=true;msg.textContent=T('Sending','ပို့နေသည်');testPush().then(function(){msg.textContent=T('Sent. It should arrive in a few seconds.','ပို့ပြီး။ စက္ကန့်အနည်းငယ်အတွင်း ရောက်မည်။')}).catch(function(e){msg.textContent=e.message}).then(function(){te.disabled=false})};
+    of.onclick=function(){of.disabled=true;disablePush().then(function(){drawAlerts();PX.toast(T('Alerts are off.','သတိပေးချက် ပိတ်ပြီး'))}).catch(function(){msg.textContent=T('Could not turn off. Try again.','ပိတ်၍ မရပါ။ ထပ်စမ်းပါ။');of.disabled=false})};act.append(te,of)}
+  else{var nt=el('div','p-sum aw'),tt=el('div');tt.append(el('strong',null,{blocked:T('Alerts are blocked','သတိပေးချက် ပိတ်ဆို့ထားသည်'),install:T('Add to Home Screen first','ပင်မစာမျက်နှာသို့ အရင်ထည့်ပါ'),unsupported:T('This browser cannot get alerts','ဤဘရောက်ဇာ မရနိုင်ပါ')}[st]),
+      el('span',null,{blocked:T('Allow notifications for this site in your browser or phone settings, then come back.','ဆက်တင်တွင် ဤဆိုက်အတွက် အသိပေးချက် ခွင့်ပြုပါ။'),install:T('On iPhone and iPad: tap Share, then "Add to Home Screen", and open Parabaik from there.','iPhone/iPad တွင် Share ကိုနှိပ်ပြီး "Add to Home Screen" ကို ရွေးပါ။'),unsupported:T('Try Chrome, Edge, Firefox or Safari on a recent phone.','Chrome, Edge, Firefox သို့မဟုတ် Safari ကို သုံးပါ။')}[st]));nt.append(tt);act.append(nt)}
+  act.append(msg);b.append(act);
+  if(st!=='install')b.append(el('p','p-ios',T('On iPhone: tap Share, then "Add to Home Screen" first. Alerts work from the home-screen icon.','iPhone တွင် Share ကိုနှိပ်ပြီး "Add to Home Screen" ကို အရင်ရွေးပါ။ ပင်မမျက်နှာပြင် အိုင်ကွန်မှ သတိပေးချက် ရနိုင်သည်။')));
 }
 function checkVersion(){get('data/version.json').then(function(j){var cur=document.documentElement.dataset.v;if(j.v&&cur!=='__V__'&&j.v!==cur&&store('pd-tried')!==j.v){store('pd-tried',j.v);location.reload()}}).catch(function(){})}
 function pullMarkets(){return get('data/markets.json').then(function(j){MK=j;if(view==='news'&&key==='stocks')renderNews()}).catch(function(){})}
 function get(p){return fetch(p+'?t='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json()})}
-function pullLive(){return get('data/live.json').then(function(j){LIVE=j;renderHome();if(view==='news'&&E)renderNews();else renderLive();renderWeatherNews();renderEnsoNews();renderBreaking()}).catch(function(){if(!LIVE){clear(liveBox);liveBox.append(el('p','empty','The live feed could not load. It will try again in a few minutes.'))}})}
+function pullLive(){return get('data/live.json').then(function(j){LIVE=j;ERR.live=0;renderHome();if(view==='news'&&E)renderNews();else renderLive();renderWeatherNews();renderEnsoNews();renderBreaking()}).catch(function(){if(!LIVE){ERR.live=1;renderHome();if(view==='news')renderNews();clear(liveBox);liveBox.append(el('p','empty','The live feed could not load. It will try again in a few minutes.'))}})}
 
 /* ---------- Town, search, settings, saved stories, about ---------- */
 var ZG=false;
@@ -763,7 +1001,7 @@ function renderSaved(){
   var l=PX.savedList();if(!l.length){b.append(PX.empty('saved','Nothing saved yet. Tap the three dots on any story, then Save for later.','သိမ်းထားသော သတင်းမရှိသေးပါ။ သတင်းပေါ်ရှိ အစက်သုံးစက်ကို နှိပ်ပြီး သိမ်းနိုင်ပါသည်။'));return}
   b.append(el('p','small-note',T('Saved on this device only. The link opens the story on the outlet\'s own site.','ဤစက်ပေါ်တွင်သာ သိမ်းထားပါသည်။')),feedList(l));
 }
-document.addEventListener('pd-saved',function(){if(view==='saved')renderSaved();if(view==='home')renderHome()});
+document.addEventListener('pd-saved',function(){if(view==='news'&&NCHIP==='saved')renderNews()});
 var SOURCES=[['Weather','ရာသီဥတု','Open-Meteo forecast for every town. Live readings from 57 Myanmar weather stations (Department of Meteorology and Hydrology, through Ogimet) and from airports. Official warnings from the Department of Meteorology and Hydrology. Satellite rain from NASA GPM. Storm alerts from GDACS.'],
  ['Earthquakes','ငလျင်','USGS, EMSC, GEOFON and the China Earthquake Networks Center (CENC, through Wolfx), checked every minute. India\'s National Center for Seismology and Myanmar\'s Department of Meteorology and Hydrology, checked every 15 minutes. All are merged, so one earthquake is shown once with every source that reported it.'],
  ['News','သတင်း','BBC, BBC News မြန်မာ, Reuters and AP through Google News, The Irrawaddy and ဧရာဝတီ, Myanmar Now, DVB, BNI, Shan News, Global New Light of Myanmar, Al Jazeera, The Guardian, NPR, DW, France 24, CNA, The Diplomat, CNBC, MarketWatch, Investing.com, Politico, The Hill, TechCrunch, The Verge, Wired, Ars Technica, Engadget, MIT Technology Review, BBC Sport, Sky Sports and CBS Sports.'],
@@ -778,7 +1016,7 @@ function renderAbout(){
    ['How news is chosen','Headlines come from the outlets listed below. When several outlets report the same story it is shown once, the count of outlets is shown, and the most trusted source is linked. Every headline opens on the outlet\'s own site. Parabaik Daily does not write or change the stories.'],
    ['Limits you should know','Alerts here are estimates from public data, not official warnings. Earthquake reports arrive minutes after the shaking, and cannot warn in advance. In an emergency follow the Department of Meteorology and Hydrology, the Fire Services Department and local authorities.']].forEach(function(r){var d=el('div','about-p');d.append(el('h3','sec',r[0]),el('p',null,r[1]));b.append(d)});
   var sh=el('h3','sec','Sources');b.append(sh);var dl=el('div','src-grid');SOURCES.forEach(function(x){var c=el('div','card'),t=el('div','card-t',x[0]);t.append(mm('span',x[1]));c.append(t,el('p',null,x[2]));dl.append(c)});b.append(dl);
-  var mk=el('div','about-p');mk.append(el('h3','sec','Who makes it'),el('p',null,'Parabaik Daily is made in Yangon and crafted by ZeonaX. To support the running costs, use the Donate button. Map images are from NASA and EOX Sentinel-2 cloudless. Fonts are Hanken Grotesk, Cormorant Garamond and Noto Serif Myanmar, used under the SIL Open Font License.'));b.append(mk);
+  var mk=el('div','about-p');mk.append(el('h3','sec','Who makes it'),el('p',null,'Parabaik Daily is made in Yangon and crafted by ZeonaX. To support the running costs, use the Donate button. Map images are from NASA and EOX Sentinel-2 cloudless. Fonts are Hanken Grotesk, Cormorant Garamond and Noto Sans Myanmar, used under the SIL Open Font License.'));b.append(mk);
 }
 /* What to do in an emergency. Kept inside the page so it works with no signal. */
 var DO=[['Earthquake','ငလျင်လှုပ်လျှင်',[['Drop, take cover under a strong table and hold on.','ဝပ်ပါ၊ ခိုင်ခံ့သော စားပွဲအောက်တွင် ခိုပါ၊ မြဲမြဲကိုင်ထားပါ။'],['Stay away from windows, shelves and anything that can fall.','ပြတင်းပေါက်နှင့် ပြုတ်ကျနိုင်သော ပစ္စည်းများမှ ဝေးဝေးနေပါ။'],['Do not use lifts. Go outside only after the shaking stops.','ဓာတ်လှေကား မသုံးပါနှင့်။ တုန်ခါမှုရပ်မှ အပြင်ထွက်ပါ။'],['Outside, move to open ground away from buildings and power lines.','အပြင်တွင် အဆောက်အအုံနှင့် ဓာတ်ကြိုးများမှ ဝေးသော ကွင်းပြင်သို့ သွားပါ။'],['Expect aftershocks.','နောက်ဆက်တွဲငလျင်များ လှုပ်နိုင်သည်ကို သတိပြုပါ။']]],
@@ -792,11 +1030,11 @@ function quakeWeeks(){var rows=[],now=Date.now(),lab=['This week','1 week ago','
 
 pullQuakes(true);setInterval(pullQuakes,6e4);get('data/hotspots.json').then(function(j){HS=j;if(view==='safety')renderSafety()}).catch(function(){});loadAir();loadRiver();loadDmh();loadRisk();loadStations();setInterval(loadStations,9e5);setInterval(loadRisk,9e5);setInterval(loadAir,18e5);setInterval(loadDmh,6e5);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(function(){});
-function netState(){var o=$('offline');o.hidden=navigator.onLine;if(!navigator.onLine)o.textContent=T('You are offline. Showing the last saved update'+(LIVE?', from '+ago(LIVE.updated)+' ago':'')+'.','အင်တာနက်မရှိပါ။ နောက်ဆုံးသိမ်းထားသည့် အချက်အလက်ကို ပြထားသည်။')}addEventListener('online',netState);addEventListener('offline',netState);netState();
+function netState(){var o=$('offline');o.hidden=navigator.onLine;if(!navigator.onLine)o.textContent=LIVE?T("You're offline. Showing news from "+mmClock(Date.parse(LIVE.updated))+'.','အင်တာနက် မရှိပါ။ '+mmClock(Date.parse(LIVE.updated))+' က သတင်းများကို ပြထားသည်။'):T("You're offline. Showing what was saved on this phone.",'အင်တာနက် မရှိပါ။ ဤဖုန်းတွင် သိမ်းထားသည်ကို ပြထားသည်။')}addEventListener('online',netState);addEventListener('offline',netState);netState();
 get('data/enso.json').then(function(d){ENSO=d;renderHome();if(view==='enso')renderEnso(d)}).catch(function(){});
 renderDateline();renderDay();renderNotes();route();loadWx();
 setInterval(loadWx,3e5);loadObs();setInterval(loadObs,3e5);setInterval(drawNotes,3e4);
-get('data/edition.json').then(function(j){E=j;renderEdition();route();pullLive();pullMarkets();checkVersion();addEventListener('hashchange',function(){route(true)});setInterval(pullLive,3e5);setInterval(pullMarkets,3e5);setInterval(checkVersion,3e5);document.addEventListener('visibilitychange',function(){if(!document.hidden){loadObs();loadDmh();checkVersion();pullMarkets();pullLive();loadWx()}})}).catch(function(){N.append(el('p','empty','Today\'s edition could not load. Check your connection and reload.'))});
+get('data/edition.json').then(function(j){E=j;renderEdition();route();pullLive();pullMarkets();checkVersion();addEventListener('hashchange',function(){route(true)});setInterval(pullLive,3e5);setInterval(pullMarkets,3e5);setInterval(checkVersion,3e5);document.addEventListener('visibilitychange',function(){if(!document.hidden){loadObs();loadDmh();checkVersion();pullMarkets();pullLive();loadWx()}})}).catch(function(){ERR.ed=1;route();pullLive();addEventListener('hashchange',function(){route(true)});setInterval(pullLive,3e5);renderHome()});
 addEventListener('load',function(){scrollTo(0,0);setTimeout(function(){ZG=PX.zawgyiCheck();if(ZG&&view==='home')renderHome()},2500)});
 PX.intro();(function(){var q=new URLSearchParams(location.search).get('q');if(q)setTimeout(function(){openSearch(q.slice(0,60))},400)})();
 /* Phone alert settings: choose which alerts and which cities */
@@ -838,7 +1076,7 @@ function readAloud(btn){var S=window.speechSynthesis;if(!S){btn.textContent='Not
 
 /* Prices: gold, dollar and fuel */
 var PRICES=null,LOCALP=null;
-function loadPrices(){return Promise.all([get('data/prices.json').then(function(j){PRICES=j}).catch(function(){}),fetch((location.hostname==='parabaikdaily.com'?'':PUSH_API)+'/prices').then(function(r){return r.ok?r.json():null}).then(function(j){LOCALP=null;if(j&&j.updated){var ga=j.gold_at||j.updated,fa=j.fuel_at||j.updated,o={note:j.note,updated:j.updated,gold_at:ga,fuel_at:fa};if(Date.now()-new Date(ga)<4*864e5)['gold_ygea','gold_15','usd_market'].forEach(function(k){if(j[k]!=null)o[k]=j[k]});if(Date.now()-new Date(fa)<10*864e5)['octane92','octane95','octane97','diesel','premium_diesel'].forEach(function(k){if(j[k]!=null)o[k]=j[k]});LOCALP=o}}).catch(function(){})]).then(function(){if(view==='prices')renderPrices();if(view==='home')renderHome()})}
+function loadPrices(){return Promise.all([get('data/prices.json').then(function(j){PRICES=j}).catch(function(){}),fetch((location.hostname==='parabaikdaily.com'?'':PUSH_API)+'/prices').then(function(r){return r.ok?r.json():null}).then(function(j){LOCALP=null;if(j&&j.updated){var ga=j.gold_at||j.updated,fa=j.fuel_at||j.updated,o={note:j.note,updated:j.updated,gold_at:ga,fuel_at:fa};if(Date.now()-new Date(ga)<4*864e5)['gold_ygea','gold_15','usd_market'].forEach(function(k){if(j[k]!=null)o[k]=j[k]});if(Date.now()-new Date(fa)<10*864e5)['octane92','octane95','octane97','diesel','premium_diesel'].forEach(function(k){if(j[k]!=null)o[k]=j[k]});LOCALP=o}}).catch(function(){})]).then(function(){if(view==='prices')renderPrices();renderHome()})}
 function ks(n){return n==null?'–':Math.round(n).toLocaleString('en-US')+' Ks'}
 function priceRow(label,val,sub){var r=el('div','pr-row');r.append(el('b',null,label),el('strong',null,val));if(sub)r.append(el('small',null,sub));return r}
 function renderPrices(){var b=$('prices-box');if(!b)return;clear(b);var h=el('h2','q-title','Prices');h.append(mm('span','ဈေးနှုန်း'));b.append(h);
@@ -891,6 +1129,7 @@ Array.prototype.forEach.call(document.querySelectorAll('.don-open'),function(b){
 (function(){var b=document.getElementById('kpay-copy');if(!b)return;b.onclick=function(){var n='09944939666';(navigator.clipboard?navigator.clipboard.writeText(n):Promise.reject()).then(function(){b.textContent='Copied'},function(){b.textContent='Number: '+n});setTimeout(function(){b.textContent='Copy'},2500)}})();
 
 (function(){function dark(){var t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches}
-  function sync(){var d=dark();Array.prototype.forEach.call(document.querySelectorAll('.theme-btn'),function(b){b.setAttribute('aria-label',d?'Light mode':'Dark mode');b.title=d?'Light mode':'Dark mode'});var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=d?'#140D09':'#F1E4C8'}
+  document.addEventListener('pd-lang',function(){sync()});
+  function sync(){var d=dark();Array.prototype.forEach.call(document.querySelectorAll('.theme-btn'),function(b){var l=b.querySelector('.theme-lab'),tx=d?(window.PD_LANG==='mm'?'အလင်း အရောင်':'Light theme'):(window.PD_LANG==='mm'?'အမှောင် အရောင်':'Dark theme');if(l)l.textContent=tx;else b.setAttribute('aria-label',tx)});document.dispatchEvent(new Event('pd-theme'));var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=d?'#140D09':'#F1E4C8'}
   window.PD_THEME=function(b){var t=dark()?'light':'dark';PX.themeFlip(b,function(){document.documentElement.dataset.theme=t;try{localStorage.setItem('pd-theme',JSON.stringify(t))}catch(e){}sync()})};
   Array.prototype.forEach.call(document.querySelectorAll('.theme-btn'),function(b){b.onclick=function(){window.PD_THEME(b)}});sync()})();

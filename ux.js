@@ -2,10 +2,10 @@
 // low-data mode, loading shimmer, simple charts and the first-visit opening.
 window.PX=(function(){
 'use strict';
-var MM=window.PD_LANG==='mm',RM=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+var RM=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
 function el(t,c,x){var n=document.createElement(t);if(c)n.className=c;if(x!=null)n.textContent=x;return n}
 function store(k,v){try{if(v===undefined){return JSON.parse(localStorage.getItem(k))}localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}}
-function T(en,my){return MM&&my?my:en}
+function T(en,my){return window.PD_LANG==='mm'&&my?my:en}
 function svg(d,box){var s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('viewBox',box||'0 0 24 24');s.setAttribute('aria-hidden','true');s.innerHTML=d;return s}
 var IC={
  share:'<path d="M12 15V4M8 8l4-4 4 4M5 12v7h14v-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
@@ -90,13 +90,8 @@ function storyMenu(i){
 function moreBtn(i,cls){var b=el('button','more-b'+(cls?' '+cls:''));b.type='button';b.setAttribute('aria-label',T('Save or share this story','ဤသတင်းကို သိမ်းရန် သို့မဟုတ် မျှဝေရန်'));b.append(svg(IC.more));b.onclick=function(e){e.preventDefault();e.stopPropagation();storyMenu(i)};return b}
 function shareBtn(d,label){var b=el('button','btn share-btn');b.type='button';b.append(svg(IC.share),label||T('Share','မျှဝေရန်'));b.onclick=function(){share(d)};return b}
 
-/* Cards lift into place as they scroll into view */
-var io=null;
-function rise(n){
-  if(RM||!window.IntersectionObserver){return n}
-  if(!io)io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})},{rootMargin:'0px 0px -6% 0px'});
-  n.classList.add('rise');io.observe(n);return n;
-}
+// No scroll-triggered fade-ins any more (PRD #16: they left blank gaps when scrolling fast). Kept as a no-op for old callers.
+function rise(n){return n}
 /* Numbers count up the first time they are shown */
 var counted={};
 function count(n,to,fmt,key){
@@ -168,7 +163,7 @@ function intro(){
 /* Old phones that still use the Zawgyi font show Burmese wrongly when the site's own font cannot load. */
 function zawgyiCheck(){
   try{var c=document.createElement('canvas').getContext('2d');c.font='20px sans-serif';var a=c.measureText('က').width,b=c.measureText('က္က').width;
-    var webfont=document.fonts&&document.fonts.check('16px "Noto Serif Myanmar"','က');
+    var webfont=document.fonts&&document.fonts.check('16px "Noto Sans Myanmar"','က');
     return a>0&&b>a*1.6&&!webfont}catch(e){return false}
 }
 

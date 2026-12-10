@@ -1,0 +1,13 @@
+diff --git a/sw.js b/sw.js
+index 05bd630..93d32c5 100644
+--- a/sw.js
++++ b/sw.js
+@@ -1,6 +1,7 @@
+ // Offline support. The page, its scripts and fonts are kept so the site opens with no signal;
+ // data files are fetched fresh when online and the last copy is used when offline.
+-var C='parabaik-v2',SHELL=['/','/site.css','/app.js','/ux.js','/boot.js','/lib/i18n.js','/lib/myanmar.js','/lib/towns.js','/lib/regions.js','/lib/ceMmDateTime.js','/fonts/hanken-grotesk.woff2','/fonts/cormorant-700.woff2','/fonts/noto-serif-myanmar-400.woff2','/icon-180.png','/404.html'];
++var C='parabaik-v3',SHELL=['/','/site.css','/app.js','/ux.js','/boot.js','/lib/i18n.js','/lib/myanmar.js','/lib/towns.js','/lib/regions.js','/lib/ceMmDateTime.js','/lib/art.js','/fonts/hanken-grotesk.woff2','/fonts/cormorant-600.woff2','/fonts/cormorant-700.woff2','/fonts/noto-sans-myanmar-400.woff2','/fonts/noto-sans-myanmar-600.woff2','/fonts/noto-sans-myanmar-700.woff2','/icon-180.png','/404.html',
++  '/img/bg-morning.webp','/img/divider-dark.webp','/img/divider-light.webp','/img/l-birthday.webp','/img/l-calendar.webp','/img/l-dollar.webp','/img/l-fuel.webp','/img/l-gold.webp','/img/l-history.webp','/img/l-word.webp','/img/news-fallback-dark.webp','/img/news-fallback-light.webp','/img/r-bell.webp','/img/r-cyclone.webp','/img/r-fire.webp','/img/r-flood.webp','/img/r-map.webp','/img/r-quake.webp','/img/s-air.webp','/img/s-cyclone.webp','/img/s-elnino.webp','/img/s-fire.webp','/img/s-map.webp','/img/s-quake.webp','/img/tab-alerts.webp','/img/tab-life.webp','/img/tab-news.webp','/img/tab-safety.webp','/img/tab-search.webp','/img/tab-today.webp','/img/u-donate.webp','/img/u-listen.webp','/img/u-theme.webp','/img/w-clear-day.webp','/img/w-clear-night.webp','/img/w-cloudy.webp','/img/w-haze.webp','/img/w-light-rain.webp','/img/w-partly.webp','/img/w-rain.webp','/img/w-storm.webp','/img/weather-bg-afternoon.webp','/img/weather-bg-night.webp'];
+ self.addEventListener('install',function(e){e.waitUntil(caches.open(C).then(function(k){return Promise.all(SHELL.map(function(u){return k.add(u).catch(function(){})}))}).then(function(){return self.skipWaiting()}))});
+ self.addEventListener('activate',function(e){e.waitUntil(caches.keys().then(function(ks){return Promise.all(ks.filter(function(k){return k!==C}).map(function(k){return caches.delete(k)}))}).then(function(){return self.clients.claim()}))});
+ function key(u){return u.pathname.replace(/index\.html$/,'')}
