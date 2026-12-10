@@ -57,19 +57,19 @@
      <div class="p-size" role="group" aria-label="Text size" data-ta="textSize"><span data-t="text">Text</span><button type="button" class="size-down" aria-label="Smaller text" data-ta="smaller">A−</button><button type="button" class="size-up" aria-label="Bigger text" data-ta="bigger">A+</button></div>
     </div>
    </section>
-   <section class="p-wx" id="td-wx" aria-label="Weather" data-ta="weather"></section>
+   <section class="p-wx" id="td-wx" aria-label="Weather" data-ta="weather"><div class="p-in" aria-hidden="true"><span class="sk t3"></span><span class="sk p-sktemp"></span><span class="sk t2"></span><span class="sk t1"></span></div></section>
    <section class="p-sect" aria-labelledby="across-h">
     <h2 class="serif" id="across-h" data-t="across">Across Myanmar</h2>
-    <div id="td-across"></div>
+    <div id="td-across"><div class="p-li p-skrow" aria-hidden="true"><span class="sk p-skic"></span><span class="sk t2"></span></div><div class="p-li p-skrow" aria-hidden="true"><span class="sk p-skic"></span><span class="sk t2"></span></div></div>
     <a href="#safety" class="p-more" data-t="allSafety">All safety info ›</a>
    </section>
    <img class="p-fold only-dark" src="img/divider-dark.webp" alt="" width="300" height="17" loading="lazy" decoding="async"><img class="p-fold only-light" src="img/divider-light.webp" alt="" width="300" height="16" loading="lazy" decoding="async">
-   <section class="p-board" id="td-board" aria-label="Today's board" data-ta="board"></section>
+   <section class="p-board" id="td-board" aria-label="Today's board" data-ta="board"><div class="p-tile wide" aria-hidden="true"><span class="sk t2"></span><span class="sk t3"></span></div><div class="p-tile" aria-hidden="true"><span class="sk p-skic"></span><span class="sk t2"></span><span class="sk t3"></span></div><div class="p-tile" aria-hidden="true"><span class="sk p-skic"></span><span class="sk t2"></span><span class="sk t3"></span></div></section>
   </div>
   <div class="p-col2">
    <section class="p-sect" aria-labelledby="tdn-h">
     <h2 class="serif" id="tdn-h" data-t="mmNews">Myanmar news</h2>
-    <div id="td-news"></div>
+    <div id="td-news"><div class="sk p-skimg" aria-hidden="true"></div><span class="sk t2" aria-hidden="true"></span><span class="sk t3" aria-hidden="true"></span></div>
     <a href="#news" class="p-more" data-t="allNews">All news ›</a>
    </section>
    <section class="p-share" aria-labelledby="share-t">
@@ -83,15 +83,15 @@
 <section class="p-view" id="v-news" data-nosnippet aria-labelledby="news-h" hidden>
  <div class="p-vh"><h2 class="serif" id="news-h" data-t="news">News</h2><p data-t="newsSub">From 40+ sources, checked against each other</p></div>
  <div class="p-chips" role="group" aria-label="News section" id="chips" data-ta="newsSection"></div>
- <div class="p-sect p-stories" id="news" aria-live="polite"></div>
+ <div class="p-sect p-stories" id="news" aria-live="polite"><div class="sk p-skimg" aria-hidden="true"></div><span class="sk t2" aria-hidden="true"></span><span class="sk t3" aria-hidden="true"></span></div>
  <p class="p-trust" data-t="trust">Every story names its source. Tap a story to read it in full on that source's own site.</p>
 </section>
 
 <section class="p-view" id="v-safety" data-nosnippet aria-labelledby="safety-h" hidden>
  <div class="p-vh"><h2 class="serif" id="safety-h" data-t="safety">Safety</h2><p data-t="safetySub">Official warnings and live hazard data for Myanmar</p></div>
  <div id="sf-sum"></div>
- <section class="p-sect" aria-labelledby="reg-h"><h2 class="serif" id="reg-h" data-t="byRegion">By region</h2><div id="sf-reg"></div><button type="button" class="p-more" id="sf-mapbtn" data-t="map14">Danger map, all 14 regions ›</button></section>
- <section class="p-sect" aria-labelledby="haz-h"><h2 class="serif" id="haz-h" data-t="live">Live hazards</h2><div id="sf-haz"></div></section>
+ <section class="p-sect" aria-labelledby="reg-h"><h2 class="serif" id="reg-h" data-t="byRegion">By region</h2><div id="sf-reg"><span class="sk t2" aria-hidden="true"></span></div><button type="button" class="p-more" id="sf-mapbtn" data-t="map14">Danger map, all 14 regions ›</button></section>
+ <section class="p-sect" aria-labelledby="haz-h"><h2 class="serif" id="haz-h" data-t="live">Live hazards</h2><div id="sf-haz"><div class="p-li p-skrow" aria-hidden="true"><span class="sk p-skic"></span><span class="sk t2"></span></div><div class="p-li p-skrow" aria-hidden="true"><span class="sk p-skic"></span><span class="sk t2"></span></div></div></section>
  <section class="p-sect" aria-labelledby="em-h"><h2 class="serif" id="em-h" data-t="emerg">Emergency numbers</h2>
   <div class="p-calls"><a href="tel:191"><b>191</b><span data-t="fire">Fire</span></a><a href="tel:192"><b>192</b><span data-t="amb">Ambulance</span></a><a href="tel:199"><b>199</b><span data-t="pol">Police</span></a></div>
   <p class="p-src"><span data-t="callsNote">National numbers. Keep your local fire station's number too.</span> <a href="https://naypyidaw.embassy.qa/en/myanmar/important-phones" target="_blank" rel="noopener" data-t="source">Source</a></p></section>
@@ -102,8 +102,8 @@
 <section class="p-view" id="v-life" data-nosnippet aria-labelledby="life-h" hidden>
  <div class="p-vh"><h2 class="serif" id="life-h" data-t="life">Daily life</h2><p data-t="lifeSub">Calendar, prices and something to learn each day</p></div>
  <section class="p-cal" id="lf-cal" aria-label="Burmese calendar" data-ta="calendar"></section>
- <section class="p-sect" aria-labelledby="pr-h"><h2 class="serif" id="pr-h" data-t="prices">Prices</h2><div id="lf-prices"></div><a href="#prices" class="p-more" data-t="allPricesNews">All prices and price news ›</a></section>
- <section class="p-sect" aria-labelledby="ln-h"><h2 class="serif" id="ln-h" data-t="learn">Learn something</h2><div id="lf-learn"></div></section>
+ <section class="p-sect" aria-labelledby="pr-h"><h2 class="serif" id="pr-h" data-t="prices">Prices</h2><div id="lf-prices"><span class="sk t2" aria-hidden="true"></span><span class="sk t3" aria-hidden="true"></span></div><a href="#prices" class="p-more" data-t="allPricesNews">All prices and price news ›</a></section>
+ <section class="p-sect" aria-labelledby="ln-h"><h2 class="serif" id="ln-h" data-t="learn">Learn something</h2><div id="lf-learn"><span class="sk t3" aria-hidden="true"></span></div></section>
 </section>
 
 <section class="p-view" id="v-alerts" data-nosnippet aria-labelledby="alerts-h" hidden>

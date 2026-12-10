@@ -674,3 +674,9 @@ dialog.p-sheet .sheet-b{padding:14px 16px 18px;overflow:auto}
   :lang(my) .p-tabs a{font-size:.9rem}
   .p-badge{position:static;margin-left:auto}
 }
+/* T12 · States */
+.p-err{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;margin:10px 0;padding:14px 16px;border-radius:16px;border:1px dashed var(--line);background:var(--card);color:var(--ink)}
+.p-err p{flex:1;margin:0;min-width:12em}.p-err .p-sec{min-height:44px}
+.p-wx .p-err{margin:16px;position:relative}
+.p-link{min-height:44px;padding:0 4px;border:0;background:none;color:var(--gold);font:inherit;font-weight:600;text-decoration:underline;cursor:pointer}
+.p-stale{color:var(--soft)}.p-wx .p-stale{position:relative;margin:0;padding:0 14px 6px}
