@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parabaik Daily prototype</title>
+<meta name="claude:search" content="A phone prototype of the redesigned Parabaik Daily, a Myanmar morning news, weather and safety site. Tap between the Today, News, Safety, Life and Alerts tabs, switch the whole site to Burmese, preview a Viber share card, switch between a calm day and a warning day, and change the text size. Dark lacquer and gold Burmese manuscript style with a light Golden Leaf theme.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Hanken+Grotesk:wght@400;500;600;700&family=Noto+Sans+Myanmar:wght@400;600;700&display=swap">
+<style>
+/* VOICE calm, trustworthy, professional morning read for all ages · IDEA a parabaik manuscript: one fold per job
+   PICTURE weather card with pagoda scene · COLOUR lacquer night + gold, Golden Leaf by day; red only for danger
+   TYPE Cormorant Garamond titles, Hanken Grotesk body, Noto Sans Myanmar · LAYOUT one phone column, 5 tabs */
+:root{color-scheme:light dark;--bg:light-dark(#F1E4C8,#140D09);--card:light-dark(#FBF4E3,#21170F);--card2:light-dark(#F5EAD2,#2B1F15);--ink:light-dark(#2E1F12,#F3E9D6);--soft:light-dark(#5A4628,#C2B293);--gold:light-dark(#7C560B,#DDB35A);--hi:light-dark(#6B4A08,#F6DE9A);--line:light-dark(#DCC9A2,#3A2C1E);--jade:light-dark(#1C6653,#5CC4AA);--red:light-dark(#A2331F,#FF9C84);--icon:light-dark(brightness(.5) saturate(1.3),none);--fs:17px}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Hanken Grotesk','Noto Sans Myanmar',system-ui,sans-serif;overflow-x:clip}
+a{color:var(--gold);text-decoration:none}button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible+.sw{outline:3px solid var(--hi);outline-offset:2px}
+.mm{font-family:'Noto Sans Myanmar',sans-serif;line-height:1.8}.serif{font-family:'Cormorant Garamond',Georgia,serif;font-weight:700}.ic{filter:var(--icon)}
+[hidden]{display:none!important}
+.app.warn [data-calm],.app:not(.warn) [data-warn]{display:none!important}
+/* Burmese mode: one Burmese face everywhere, taller lines so stacked vowels never clip */
+.app.my,.app.my .serif{font-family:'Noto Sans Myanmar',sans-serif;line-height:1.75}.app.my .serif{font-weight:700;letter-spacing:0}
+.app.my h1.serif{font-size:1.7em}.app.my .hl{font-size:1.15em}.app.my .sect h2{font-size:1.3em}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+
+<style>
+.app{max-width:430px;margin:0 auto;min-height:100dvh;font-size:var(--fs);padding-bottom:110px;position:relative}
+.proto{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 14px;font-size:13px;color:var(--soft);border-bottom:1px dashed var(--line)}
+.seg{display:flex;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.seg button{border:0;background:none;padding:8px 12px;min-height:40px;font-size:13px;font-weight:600}
+.seg button[aria-pressed=true]{background:var(--gold);color:var(--bg)}
+.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 16px;background:var(--bg);border-bottom:1px solid var(--line)}
+.brand b{display:block;font-size:24px;line-height:1.1;color:var(--hi);font-family:'Cormorant Garamond',Georgia,serif}.brand span{font-size:12px;color:var(--soft)}
+.ibtn{height:48px;min-width:48px;padding:0 12px;border-radius:14px;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;font-weight:600;font-size:15px}
+.alert{display:flex;align-items:center;gap:12px;padding:10px 16px;background:light-dark(#F6D9CF,#3A1610);border-bottom:1px solid light-dark(#D99A88,#7A2E20);color:var(--ink)}
+.alert strong{color:var(--red);font-size:15px}.alert small{display:block;font-size:13px;color:var(--soft)}
+</style>
+<div class="proto">Prototype · sample data from 9 Dec 2026
+<div class="seg" role="group" aria-label="Preview day"><button id="calmBtn" aria-pressed="true">Calm day</button><button id="warnBtn" aria-pressed="false">Warning day</button></div></div>
+<header class="top">
+<div class="brand"><b>Parabaik Daily</b><span class="mm">ပုရပိုက် · <span data-t="tagline">Myanmar morning news</span></span></div>
+<div style="display:flex;gap:8px"><button class="ibtn soon" aria-label="Search"><img class="ic" src="img/tab-search.webp" alt="" width="24" height="24"></button><button class="ibtn" id="langBtn" aria-label="Change language"><span class="mm" id="langLabel">မြန်မာ</span></button></div>
+</header>
+<a href="#safety" class="alert" data-warn role="alert"><img src="img/r-cyclone.webp" alt="" width="34" height="34"><span style="flex:1"><strong data-t="cyc">Cyclone watch · Bay of Bengal</strong><small data-t="cycSrc">DMH official warning · 40 min ago</small></span><b style="color:var(--red);font-size:14px" data-t="details">Details</b></a>
+
+<style>
+.view{display:none}.view.on{display:block}
+.hello{padding:18px 20px 6px}.hello h1{margin:2px 0 4px;font-size:2.1em;line-height:1.05;text-wrap:balance}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.town{min-height:44px;background:none;border:0;padding:0;color:var(--soft);font-weight:500;font-size:.94em}.town u{color:var(--hi);text-underline-offset:4px}
+.size{display:flex;align-items:center;gap:4px;padding:3px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+.size span{font-size:13px;color:var(--soft);padding:0 6px}.size button{width:44px;height:40px;border:0;border-radius:11px;background:var(--card2);font-weight:700}
+.wx{--wxbg:light-dark(#FBF4E3,#1B120C);--wxbg0:light-dark(rgba(251,244,227,0),rgba(27,18,12,0));--wxbg9:light-dark(rgba(251,244,227,.92),rgba(27,18,12,.92));margin:10px 16px 0;position:relative;border-radius:22px;overflow:hidden;border:1px solid light-dark(#D8C08A,#4A3820);background:var(--wxbg);color:var(--ink)}
+.app.warn .wx{border-color:light-dark(#C0604B,#7A2E20)}
+.wx .art{position:absolute;right:-60px;top:0;height:100%;width:auto;opacity:.6}
+@media (prefers-color-scheme:light){.wx .art{filter:invert(1) hue-rotate(180deg) saturate(1.4);mix-blend-mode:multiply;opacity:.45}}
+:root[data-theme=light] .wx .art{filter:invert(1) hue-rotate(180deg) saturate(1.4);mix-blend-mode:multiply;opacity:.45}
+:root[data-theme=dark] .wx .art{filter:none;mix-blend-mode:normal;opacity:.6}
+.wx .scrim{position:absolute;inset:0;background:linear-gradient(90deg,var(--wxbg) 52%,var(--wxbg9) 66%,var(--wxbg0) 96%)}
+.wx .in{position:relative;padding:18px 18px 14px}.wx .lab{margin:0;font-size:.85em;font-weight:600;color:var(--gold)}
+.temp{font-size:4.3em;line-height:1;color:var(--hi)}
+.status{position:relative;display:flex;gap:10px;align-items:center;margin:0 12px;padding:12px;border-radius:14px;line-height:1.35}
+.ok{background:light-dark(#E3EFE6,#17241D);border:1px solid light-dark(#9CC7B6,#2F5C4E)}.bad{background:light-dark(#F7E0D8,#2E1510);border:1px solid light-dark(#D99A88,#7A2E20)}
+.acts{position:relative;display:flex;gap:8px;padding:12px}
+.pri{flex:1;min-height:50px;border-radius:14px;border:0;font-weight:700;font-size:.94em;display:flex;align-items:center;justify-content:center;text-align:center;background:var(--gold);color:light-dark(#FFF8EA,#1A0F0B)}
+.pri.red{background:light-dark(#A2331F,#E8735A)}
+.sec{min-height:50px;padding:0 16px;border-radius:14px;border:1px solid var(--line);background:var(--card2);color:var(--ink);font-weight:600;font-size:.94em;display:flex;align-items:center;justify-content:center;gap:8px}
+.src{position:relative;margin:0;padding:0 14px 12px;font-size:12px;color:var(--soft)}
+</style>
+<main class="view on" id="v-today">
+<section class="hello">
+<p class="mm" style="margin:0;color:var(--gold);font-size:.88em">ဗုဒ္ဓဟူးနေ့ · တန်ဆောင်မုန်း လကွယ် ၁၅</p>
+<h1 class="serif" data-t="hello">Mingalaba, Wednesday</h1>
+<div class="row"><button class="town soon"><span data-t="date">9 Dec 2026</span> · <u data-t="ygn">Yangon</u> ▾</button>
+<div class="size" role="group" aria-label="Text size"><span data-t="text">Text</span><button id="smaller" aria-label="Smaller text" style="font-size:15px">A−</button><button id="bigger" aria-label="Bigger text" style="font-size:19px">A+</button></div></div>
+</section>
+<section class="wx" aria-label="Weather">
+<img class="art" src="img/bg-morning.webp" alt="" height="300"><div class="scrim"></div>
+<div class="in">
+<p class="lab" data-t="wxLab">Weather · Yangon</p>
+<div style="display:flex;align-items:center;gap:10px;margin-top:2px"><span class="serif temp" data-calm>27°</span><span class="serif temp" data-warn>26°</span><img class="ic" data-calm src="img/w-partly.webp" alt="" width="46" height="46"><img class="ic" data-warn src="img/w-rain.webp" alt="" width="46" height="46"></div>
+<p style="margin:2px 0 0;font-size:1.1em;font-weight:600"><span data-calm data-t="pc">Partly cloudy</span><span data-warn data-t="hr">Heavy rain</span></p>
+<p style="margin:2px 0 0;color:var(--soft);font-size:.94em"><span data-calm data-t="feels">Feels 29° · High 31° · Rain 0%</span><span data-warn data-t="feelsW">Feels 28° · Rain 90% · Wind 45 km/h</span></p>
+</div>
+<div class="status ok" data-calm><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" style="color:var(--jade);flex:none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.8"/></svg><div><strong style="color:var(--jade)" data-t="clear">All clear in Yangon</strong><br><span style="font-size:.86em;color:var(--soft)" data-t="clearTxt">No storm, flood, fire or heat warning. Air: Moderate.</span></div></div>
+<div class="status bad" data-warn><div><strong style="color:var(--red)" data-t="warn2">2 warnings for Yangon</strong><br><span style="font-size:.9em;color:var(--ink)" data-t="warnTxt">Heavy rain from Thursday night. Strong wind up to 60 km/h on the coast.</span></div></div>
+<div class="acts" data-calm><a href="#" class="pri soon" data-t="fc">7-day forecast</a><button class="sec soon"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" style="color:var(--hi)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 010 7"/></svg><span data-t="listen">Listen</span></button></div>
+<div class="acts" data-warn><a href="#safety" class="pri red" data-t="todo">What to do now</a><a href="tel:191" class="sec" style="border-color:light-dark(#D99A88,#7A2E20)" data-t="fire191">Fire 191</a></div>
+<p class="src" data-t="wxSrc">Yangon Airport station · updated 7 min ago</p>
+</section>
+
+<style>
+.sect{padding:24px 20px 0}.sect h2{margin:0 0 4px;font-size:1.55em;line-height:1.2}
+.li{display:flex;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid var(--line);color:var(--ink)}.li:last-child{border-bottom:0}
+.li img{flex:none}.li span{flex:1}.li strong{display:block}.li small{color:var(--soft);font-size:.88em}.chev{color:var(--gold);font-weight:700}
+.more{display:flex;align-items:center;min-height:44px;font-weight:600;font-size:.94em}
+.fold{display:block;width:300px;max-width:80%;height:auto;margin:24px auto 6px}
+.board{padding:12px 16px 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tile{padding:14px;border-radius:18px;background:var(--card);border:1px solid var(--line)}
+.tile p{margin:0}.tile .k{color:var(--soft);font-size:.82em;margin-top:6px}.tile .v{font-weight:700;font-size:1.2em;white-space:nowrap}.tile .s{font-size:12px;color:var(--soft);margin-top:2px}
+.wide{grid-column:span 2;display:flex;gap:14px;align-items:center}
+.share{margin:20px 16px 0;padding:16px;border-radius:18px;border:1px solid var(--line);background:var(--card);display:flex;gap:14px;align-items:center}
+.share p{margin:0}.share .t{font-weight:700}.share .d{font-size:.88em;color:var(--soft)}
+.share button{flex:none;min-height:48px;padding:0 16px;border-radius:14px;border:0;background:#7360F2;color:#fff;font-weight:700}
+</style>
+<section class="sect" aria-label="Across Myanmar">
+<h2 class="serif" data-t="across">Across Myanmar</h2>
+<div data-calm>
+<a href="#safety" class="li"><img class="ic" src="img/s-quake.webp" alt="" width="36" height="36"><span><strong data-t="eq">Earthquake · M 3.0</strong><small data-t="eqTxt">6 km S of Pyinmana · 2h ago</small></span><b class="chev">›</b></a>
+<a href="#safety" class="li"><img class="ic" src="img/s-map.webp" alt="" width="36" height="36"><span><strong data-t="aware4">Be aware · 4 regions</strong><small data-t="aware4Txt">Kachin, Shan, Ayeyarwady, Yangon</small></span><b class="chev">›</b></a>
+</div>
+<div data-warn>
+<a href="#safety" class="li"><img src="img/r-flood.webp" alt="" width="36" height="36"><span><strong style="color:var(--red)" data-t="flood">Flood risk · Ayeyarwady</strong><small data-t="floodTxt">Low-lying towns, from Friday</small></span><b class="chev">›</b></a>
+<a href="#safety" class="li"><img class="ic" src="img/s-quake.webp" alt="" width="36" height="36"><span><strong data-t="noEq">No strong earthquakes</strong><small data-t="noEqTxt">Last 24 hours, Myanmar and nearby</small></span><b class="chev">›</b></a>
+</div>
+<a href="#safety" class="more" data-t="allSafety">All safety info ›</a>
+</section>
+<picture><source srcset="img/divider-light.webp" media="(prefers-color-scheme: light)"><img class="fold" src="img/divider-dark.webp" alt="" width="300" height="38"></picture>
+<section class="board" aria-label="Today's board">
+<a href="#life" class="tile wide" style="color:var(--ink)"><img class="ic" src="img/l-calendar.webp" alt="" width="44" height="44"><div><p class="mm" style="font-weight:600;color:var(--hi);font-size:1.05em">တန်ဆောင်မုန်း လကွယ် ၁၅</p><p style="color:var(--soft);font-size:.88em" data-t="era">Myanmar Era 1388 · Next holiday: Christmas, 25 Dec</p></div></a>
+<div class="tile"><img class="ic" src="img/l-dollar.webp" alt="" width="32" height="32"><p class="k" data-t="usd">US dollar, official</p><p class="v">2,100 Ks</p><p class="s" data-t="cbm">Central Bank · today</p></div>
+<div class="tile"><img class="ic" src="img/l-gold.webp" alt="" width="32" height="32"><p class="k" data-t="gold">Gold, 1 kyattha</p><p class="v">4,175,000 Ks</p><p class="s" data-t="mkt">Yangon market · weekly</p></div>
+<a href="#life" class="more" style="grid-column:span 2" data-t="allPrices">All prices, fuel too ›</a>
+</section>
+
+<style>
+.top-story{display:block;margin-top:10px;color:var(--ink)}
+.top-story img{width:100%;height:150px;object-fit:cover;border-radius:16px;display:block}
+.tag{margin:10px 0 0;font-size:.8em;font-weight:700;color:var(--gold)}
+.hl{margin:2px 0 0;font-size:1.45em;line-height:1.15;text-wrap:balance}
+.meta{margin:4px 0 0;color:var(--soft);font-size:.86em}
+.nl{display:block;padding:14px 0;border-bottom:1px solid var(--line);color:var(--ink)}.nl strong{font-weight:600}
+.note{margin:8px 0 0;font-size:13px;color:var(--soft)}
+</style>
+<section class="sect" aria-label="Myanmar news">
+<h2 class="serif" data-t="mmNews">Myanmar news</h2>
+<a href="#" class="top-story soon"><picture><source srcset="img/news-light.webp" media="(prefers-color-scheme: light)"><img src="img/news-dark.webp" alt="" width="398" height="150"></picture>
+<p class="tag" data-t="tagPol">Myanmar · Politics</p><p class="serif hl">UN officials urge Security Council action and ICC referral after Myanmar genocide ruling</p><p class="meta">DVB · <span data-t="h14">14h ago</span> · <span data-t="out9">reported by 9 outlets</span></p></a>
+<a href="#" class="nl soon"><strong>Thailand traces Myanmar mine owners after river study flags 17 sites</strong><br><span class="meta">The Star · <span data-t="h10">10h ago</span></span></a>
+<p class="note" data-my-only hidden>သတင်းခေါင်းစဉ်များကို မြန်မာသတင်းဌာနများမှ တိုက်ရိုက်ယူပြီး ပြပါမည်။</p>
+<a href="#news" class="more" data-t="allNews">All news ›</a>
+</section>
+<section class="share" aria-label="Share today's brief">
+<div style="flex:1"><p class="t" data-t="shareT">Send today's brief</p><p class="d" data-t="shareD">One picture with weather, warnings and top news, for family groups.</p></div>
+<button id="shareBtn" data-t="shareB">Share</button>
+</section>
+<p style="height:8px"></p>
+</main>
+
+<style>
+.vh{padding:18px 20px 4px}.vh h1{margin:0;font-size:2.1em;line-height:1.1}.vh p{margin:2px 0 0;color:var(--soft);font-size:.94em}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:10px 20px 4px;scrollbar-width:none;scroll-snap-type:x mandatory}
+.chips button{flex:none;scroll-snap-align:start;min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:var(--card);font-weight:600;font-size:.9em;white-space:nowrap}
+.chips button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:var(--bg)}
+.story{display:block;padding:16px 0;border-bottom:1px solid var(--line);color:var(--ink)}
+.story .t{font-weight:700;font-size:1.06em;line-height:1.3;text-wrap:pretty}.story .meta{display:flex;flex-wrap:wrap;gap:4px 10px}
+.trust{margin:14px 20px 0;padding:12px 14px;border-radius:14px;background:var(--card);border:1px solid var(--line);font-size:.86em;color:var(--soft)}
+</style>
+<main class="view" id="v-news">
+<div class="vh"><h1 class="serif" data-t="news">News</h1><p data-t="newsSub">From 40+ sources, checked against each other</p></div>
+<div class="chips" role="group" aria-label="News section" id="chips">
+<button aria-pressed="true" data-c="all" data-t="cAll">All</button><button aria-pressed="false" data-c="mm" data-t="cMm">Myanmar</button><button aria-pressed="false" data-c="rg" data-t="cRg">Region</button><button aria-pressed="false" data-c="wd" data-t="cWd">World</button><button aria-pressed="false" data-c="bz" data-t="cBz">Business</button><button aria-pressed="false" data-c="sp" data-t="cSp">Sports</button><button aria-pressed="false" data-c="tc" data-t="cTc">Tech</button>
+</div>
+<section class="sect" style="padding-top:6px" aria-label="Stories" id="stories">
+<a href="#" class="top-story soon" data-k="mm"><picture><source srcset="img/news-light.webp" media="(prefers-color-scheme: light)"><img src="img/news-dark.webp" alt="" width="398" height="150"></picture>
+<p class="tag" data-t="tagPol">Myanmar · Politics</p><p class="serif hl">UN officials urge Security Council action and ICC referral after Myanmar genocide ruling</p><p class="meta">DVB · <span data-t="h14">14h ago</span> · <span data-t="out9">reported by 9 outlets</span></p></a>
+<a href="#" class="story soon" data-k="mm"><p class="tag" style="margin:0" data-t="tagEnv">Myanmar · Environment</p><p class="t" style="margin:2px 0 0">Thailand traces Myanmar mine owners after river study flags 17 sites</p><p class="meta"><span>The Star</span><span data-t="h10">10h ago</span></p></a>
+<a href="#" class="story soon" data-k="rg"><p class="tag" style="margin:0" data-t="tagRgW">Region · Weather</p><p class="t" style="margin:2px 0 0">Sri Lanka issues red alert as Bay of Bengal deep depression heads toward cyclone</p><p class="meta"><span>EconomyNext</span><span data-t="h8">8h ago</span></p></a>
+<a href="#" class="story soon" data-k="bz"><p class="tag" style="margin:0" data-t="cBz">Business</p><p class="t" style="margin:2px 0 0">Japan protests US demands to fund nuclear reactors and mineral projects, FT reports</p><p class="meta"><span>CNA</span><span data-t="h9">9h ago</span></p></a>
+<a href="#" class="story soon" data-k="wd"><p class="tag" style="margin:0" data-t="cWd">World</p><p class="t" style="margin:2px 0 0">Houthis hit Saudi Arabia's Kingdom Tower, 13 injuries reported</p><p class="meta"><span>DW</span><span data-t="out3">reported by 3 outlets</span></p></a>
+<a href="#" class="story soon" data-k="sp"><p class="tag" style="margin:0" data-t="cSp">Sports</p><p class="t" style="margin:2px 0 0">Australia v New Zealand: first men's Test, day one</p><p class="meta"><span>The Guardian</span><span data-t="h9">9h ago</span></p></a>
+<a href="#" class="story soon" data-k="tc"><p class="tag" style="margin:0" data-t="cTc">Tech</p><p class="t" style="margin:2px 0 0">Improve your iPad experience with these simple settings</p><p class="meta"><span>Engadget</span><span data-t="h14">14h ago</span></p></a>
+<p id="empty" hidden style="padding:20px 0;color:var(--soft)" data-t="empty">No stories in this section yet this morning.</p>
+</section>
+<p class="trust" data-t="trust">Every story names its source. Tap a story to read it in full on that source's own site.</p>
+</main>
+
+<style>
+.sum{margin:10px 16px 0;padding:16px;border-radius:20px;display:flex;gap:14px;align-items:center}
+.sum.ok{background:light-dark(rgba(28,102,83,.1),rgba(92,196,170,.12));border:0}.sum.bad{background:light-dark(rgba(162,51,31,.1),rgba(232,115,90,.14));border:0}
+.sum strong{display:block;font-size:1.15em}.sum span{font-size:.9em;color:var(--soft)}
+.reg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
+.reg span{padding:10px 12px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-weight:600;font-size:.9em}
+.reg .aw{border-color:light-dark(#C79A3A,#8A6A28);color:var(--hi)}.reg .dg{border-color:light-dark(#C0604B,#7A2E20);color:var(--red)}
+.calls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
+.calls a{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:72px;border-radius:16px;background:var(--card);border:1px solid var(--line);color:var(--ink);font-size:.82em;font-weight:600}
+.calls a b{font-size:1.5em;color:var(--hi);line-height:1.1}
+.guides{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
+.guides a{display:flex;align-items:center;gap:10px;min-height:56px;padding:0 12px;border-radius:14px;border:1px solid var(--line);color:var(--ink);font-weight:600;font-size:.9em}
+</style>
+<main class="view" id="v-safety">
+<div class="vh"><h1 class="serif" data-t="safety">Safety</h1><p data-t="safetySub">Official warnings and live hazard data for Myanmar</p></div>
+<div class="sum ok" data-calm><svg aria-hidden="true" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--jade);flex:none"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.8"/></svg><div><strong style="color:var(--jade)" data-t="noDanger">No danger warnings for Yangon</strong><span data-t="noDangerTxt">4 regions are on "be aware". Checked 7 min ago.</span></div></div>
+<div class="sum bad" data-warn><img src="img/r-cyclone.webp" alt="" width="40" height="40" style="flex:none"><div><strong style="color:var(--red)" data-t="cycSum">Cyclone watch · 2 warnings for Yangon</strong><span data-t="cycSumTxt">Heavy rain from Thursday night, strong wind on the coast. DMH, 40 min ago.</span></div></div>
+<section class="sect" aria-label="Regions">
+<h2 class="serif" data-t="byRegion">By region</h2>
+<div class="reg" data-calm><span class="aw" data-t="rKa">Kachin · Be aware</span><span class="aw" data-t="rSh">Shan · Be aware</span><span class="aw" data-t="rAy">Ayeyarwady · Be aware</span><span class="aw" data-t="rYg">Yangon · Be aware</span></div>
+<div class="reg" data-warn><span class="dg" data-t="rYgW">Yangon · Warning</span><span class="dg" data-t="rAyW">Ayeyarwady · Warning</span><span class="aw" data-t="rBg">Bago · Be aware</span><span class="aw" data-t="rMo">Mon · Be aware</span></div>
+<a href="#" class="more soon" data-t="map14">Danger map, all 14 regions ›</a>
+</section>
+<section class="sect" aria-label="Hazards">
+<h2 class="serif" data-t="live">Live hazards</h2>
+<a href="#" class="li soon"><img class="ic" src="img/s-quake.webp" alt="" width="36" height="36"><span><strong data-t="eqs">Earthquakes</strong><small data-t="eqsTxt">Latest M 3.0, 6 km S of Pyinmana · 2h ago · 6 sources</small></span><b class="chev">›</b></a>
+<a href="#" class="li soon"><img class="ic" src="img/s-fire.webp" alt="" width="36" height="36"><span><strong data-t="hot">Fire hotspots</strong><small data-t="hotTxt">Satellite map · NASA FIRMS</small></span><b class="chev">›</b></a>
+<a href="#" class="li soon"><img class="ic" src="img/s-elnino.webp" alt="" width="36" height="36"><span><strong data-t="enso">El Niño · +3.5°C</strong><small data-t="ensoTxt">Very strong · hotter, drier months ahead</small></span><b class="chev">›</b></a>
+</section>
+<section class="sect" aria-label="Emergency numbers">
+<h2 class="serif" data-t="emerg">Emergency numbers</h2>
+<div class="calls"><a href="tel:191"><b>191</b><span data-t="fire">Fire</span></a><a href="tel:192"><b>192</b><span data-t="amb">Ambulance</span></a><a href="tel:199"><b>199</b><span data-t="pol">Police</span></a></div>
+</section>
+<section class="sect" aria-label="What to do" style="padding-bottom:24px">
+<h2 class="serif" data-t="whatIn">What to do in</h2>
+<div class="guides"><a href="#" class="soon"><img class="ic" src="img/s-quake.webp" alt="" width="28" height="28"><span data-t="gEq">Earthquake</span></a><a href="#" class="soon"><img class="ic" src="img/s-flood.webp" alt="" width="28" height="28"><span data-t="gFl">Flood</span></a><a href="#" class="soon"><img class="ic" src="img/s-fire.webp" alt="" width="28" height="28"><span data-t="gFi">Fire</span></a><a href="#" class="soon"><img class="ic" src="img/s-cyclone.webp" alt="" width="28" height="28"><span data-t="gCy">Cyclone</span></a></div>
+</section>
+</main>
+
+<style>
+.cal{margin:10px 16px 0;padding:18px;border-radius:20px;background:var(--card);border:1px solid var(--line)}
+.cal .big{margin:0;font-size:1.5em;font-weight:700;color:var(--hi)}
+.hol{margin:12px 0 0;padding:0;list-style:none}.hol li{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line);font-size:.94em}.hol b{white-space:nowrap;color:var(--gold)}
+.ptab{width:100%;border-collapse:collapse;margin-top:6px;font-size:.94em}
+.ptab td{padding:12px 0;border-bottom:1px solid var(--line);vertical-align:top}.ptab td:last-child{text-align:right;font-weight:700;white-space:nowrap}
+.ptab small{display:block;font-size:12px;color:var(--soft);font-weight:400}
+.card{margin-top:8px;padding:16px;border-radius:18px;background:var(--card);border:1px solid var(--line)}
+.card .lab{margin:0;display:flex;align-items:center;gap:8px;font-size:.85em;font-weight:600;color:var(--gold)}
+</style>
+<main class="view" id="v-life">
+<div class="vh"><h1 class="serif" data-t="life">Daily life</h1><p data-t="lifeSub">Calendar, prices and something to learn each day</p></div>
+<section class="cal" aria-label="Burmese calendar">
+<div style="display:flex;gap:14px;align-items:center"><img class="ic" src="img/l-calendar.webp" alt="" width="48" height="48"><div><p class="big mm">တန်ဆောင်မုန်း လကွယ် ၁၅</p><p style="margin:0;color:var(--soft);font-size:.9em" data-t="calSub">Wednesday · Myanmar Era 1388 · New moon (Uposatha day)</p></div></div>
+<ul class="hol"><li><span data-t="hX">Christmas Day</span><b data-t="dX">25 Dec</b></li><li><span data-t="hI">Independence Day</span><b data-t="dI">4 Jan</b></li><li><span data-t="hU">Union Day</span><b data-t="dU">12 Feb</b></li></ul>
+</section>
+<section class="sect" aria-label="Prices">
+<h2 class="serif" data-t="prices">Prices</h2>
+<table class="ptab"><tbody>
+<tr><td><span data-t="usd">US dollar, official</span><small data-t="cbm">Central Bank · today</small></td><td>2,100 Ks</td></tr>
+<tr><td><span data-t="gold">Gold, 1 kyattha</span><small data-t="mkt">Yangon market · weekly</small></td><td>4,175,000 Ks</td></tr>
+<tr><td><span data-t="oct">Octane 92, 1 litre</span><small data-t="noUpd">Not updated this week</small></td><td>—</td></tr>
+<tr><td><span data-t="dsl">Diesel, 1 litre</span><small data-t="noUpd">Not updated this week</small></td><td>—</td></tr>
+</tbody></table>
+</section>
+<section class="sect" aria-label="Learn" style="padding-bottom:24px">
+<h2 class="serif" data-t="learn">Learn something</h2>
+<p class="note" style="margin:0 0 4px" data-t="sample">Sample content</p>
+<div class="card"><p class="lab"><img class="ic" src="img/l-word.webp" alt="" width="24" height="24"><span data-t="wod">Word of the day</span></p><p style="margin:6px 0 0;font-size:1.3em;font-weight:700">Resilience <span class="mm" style="font-size:.75em;font-weight:600;color:var(--gold)">ကြံ့ကြံ့ခံနိုင်စွမ်း</span></p><p style="margin:2px 0 0;color:var(--soft);font-size:.94em" data-t="wodTxt">The strength to recover quickly after something hard.</p></div>
+<div class="card"><p class="lab"><img class="ic" src="img/l-history.webp" alt="" width="24" height="24"><span data-t="otd">On this day · 9 December</span></p><p style="margin:6px 0 0" data-t="otdTxt">1961: Tanganyika (today's Tanzania) became independent from Britain.</p></div>
+<a href="#" class="card soon" style="display:flex;align-items:center;gap:12px;color:var(--ink)"><img class="ic" src="img/l-birthday.webp" alt="" width="36" height="36"><span style="flex:1"><strong style="display:block" data-t="bday">Your Burmese birthday</strong><small style="color:var(--soft)" data-t="bdayTxt">Find your birth weekday and planet</small></span><b class="chev">›</b></a>
+</section>
+</main>
+
+<style>
+.steps{counter-reset:s;padding:0 16px}
+.step{margin-top:12px;padding:16px;border-radius:18px;background:var(--card);border:1px solid var(--line)}
+.step h3{margin:0 0 8px;font-size:1.05em;display:flex;gap:10px;align-items:center}
+.step h3::before{counter-increment:s;content:counter(s);flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--gold);color:var(--bg);font-size:.85em}
+.towns{display:flex;flex-wrap:wrap;gap:8px}
+.towns button{min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--card2);font-weight:600;font-size:.9em}
+.towns button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:var(--bg)}
+.tg{display:flex;align-items:center;gap:12px;min-height:56px;padding:6px 0;border-top:1px solid var(--line);cursor:pointer}.tg:first-of-type{border-top:0}
+.tg span{flex:1}.tg small{display:block;font-size:.82em;color:var(--soft)}
+.tg input{position:absolute;opacity:0;width:1px;height:1px}
+.sw{flex:none;width:52px;height:32px;border-radius:16px;background:var(--line);position:relative;transition:background .15s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:transform .15s}
+.tg input:checked+.sw{background:var(--jade)}.tg input:checked+.sw::after{transform:translateX(20px)}
+.ios{margin:12px 16px 0;padding:12px 14px;border-radius:14px;border:1px dashed var(--line);font-size:.86em;color:var(--soft)}
+</style>
+<main class="view" id="v-alerts">
+<div class="vh"><h1 class="serif" data-t="alerts">Phone alerts</h1><p data-t="alertsSub">Get warned even when the site is closed. Set up once.</p></div>
+<div class="steps">
+<section class="step" aria-label="Town"><h3 data-t="s1">Your town</h3>
+<div class="towns" id="towns"><button aria-pressed="true" data-t="ygn">Yangon</button><button aria-pressed="false" data-t="mdy">Mandalay</button><button aria-pressed="false" data-t="npt">Nay Pyi Taw</button><button aria-pressed="false" data-t="mlm">Mawlamyine</button><button class="soon" aria-pressed="false" data-t="other">Other town…</button></div></section>
+<section class="step" aria-label="Alert types"><h3 data-t="s2">What to alert you about</h3>
+<label class="tg"><span><b data-t="tEq">Earthquakes</b><small data-t="tEqS">Magnitude 4.5 and above, near you</small></span><input type="checkbox" checked><i class="sw"></i></label>
+<label class="tg"><span><b data-t="tSt">Storms and floods</b><small data-t="tStS">Official DMH warnings for your town</small></span><input type="checkbox" checked><i class="sw"></i></label>
+<label class="tg"><span><b data-t="tHe">Extreme heat</b><small data-t="tHeS">When it goes above 40°C</small></span><input type="checkbox" checked><i class="sw"></i></label>
+<label class="tg"><span><b data-t="tFi">Fire hotspots</b><small data-t="tFiS">New fires seen by satellite near your town</small></span><input type="checkbox"><i class="sw"></i></label>
+<label class="tg"><span><b data-t="tNw">Big Myanmar news</b><small data-t="tNwS">At most 2 a day</small></span><input type="checkbox"><i class="sw"></i></label>
+</section>
+<section class="step" aria-label="Quiet hours"><h3 data-t="s3">Quiet at night</h3>
+<label class="tg"><span><b data-t="qh">10 pm to 6 am</b><small data-t="qhS">Danger warnings still come through</small></span><input type="checkbox" checked><i class="sw"></i></label>
+</section>
+</div>
+<div style="padding:16px"><button class="pri soon" style="width:100%" data-t="turnOn">Turn on alerts</button></div>
+<p class="ios" data-t="ios">On iPhone: tap Share, then "Add to Home Screen" first. Alerts work from the home-screen icon.</p>
+</main>
+
+<style>
+.foot{padding:0 20px 20px;display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px}.foot a{padding:8px 0}
+.tabs{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;z-index:6;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:8px 8px calc(14px + env(safe-area-inset-bottom));background:light-dark(#FBF4E3,#1B120C);border-top:1px solid var(--line)}
+.tabs a{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;border-radius:14px;color:var(--soft);font-size:13px;font-weight:500;line-height:1.3}
+.app.my .tabs a{font-size:12px}
+.tabs a img{width:28px;height:28px;opacity:.85}
+.tabs a[aria-current=page]{background:light-dark(rgba(124,86,11,.12),rgba(221,179,90,.16));color:var(--hi);font-weight:700}
+.badge{position:absolute;top:2px;right:16px;min-width:18px;height:18px;border-radius:9px;background:#E8735A;color:#1A0F0B;font-size:11px;font-weight:700;display:grid;place-items:center}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);max-width:360px;width:calc(100% - 32px);padding:12px 16px;border-radius:14px;background:var(--ink);color:var(--bg);font-size:15px;text-align:center;z-index:9}
+</style>
+<footer class="foot"><a href="#" class="soon" data-t="support">Support Parabaik (KPay)</a><a href="#" class="soon" data-t="about">About &amp; sources</a><a href="#" class="soon" data-t="privacy">Privacy</a></footer>
+<nav class="tabs" aria-label="Main">
+<a href="#today" data-v="today" aria-current="page"><img class="ic" src="img/tab-today.webp" alt=""><span data-t="tToday">Today</span></a>
+<a href="#news" data-v="news"><img class="ic" src="img/tab-news.webp" alt=""><span data-t="tNews">News</span></a>
+<a href="#safety" data-v="safety"><img class="ic" src="img/tab-safety.webp" alt=""><span data-t="tSafety">Safety</span><span class="badge" data-warn>2</span></a>
+<a href="#life" data-v="life"><img class="ic" src="img/tab-life.webp" alt=""><span data-t="tLife">Life</span></a>
+<a href="#alerts" data-v="alerts"><img class="ic" src="img/tab-alerts.webp" alt=""><span data-t="tAlerts">Alerts</span></a>
+</nav>
+
+<style>
+.sheet{position:fixed;inset:0;z-index:8;background:rgba(10,6,4,.6);display:flex;align-items:flex-end;justify-content:center}
+.sheet .box{width:100%;max-width:430px;max-height:92dvh;overflow:auto;background:var(--bg);border-radius:24px 24px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom))}
+.sheet h2{margin:0 0 10px;font-size:1.2em}
+.sc{border-radius:20px;overflow:hidden;background:#140D09;color:#F3E9D6;border:1px solid #4A3820}
+.sc .hd{display:flex;justify-content:space-between;align-items:baseline;padding:14px 16px 6px}
+.sc .hd b{font-family:'Cormorant Garamond',serif;font-size:22px;color:#F6DE9A}.sc .hd span{font-size:12px;color:#C2B293}
+.sc .wxl{display:flex;align-items:center;gap:12px;padding:6px 16px 10px}
+.sc .wxl strong{font-family:'Cormorant Garamond',serif;font-size:46px;line-height:1;color:#F6DE9A}
+.sc .st{margin:0 12px;padding:10px 12px;border-radius:12px;font-weight:700;font-size:14px}
+.sc ol{margin:10px 0 0;padding:0 16px 0 34px;font-size:14px;line-height:1.35}.sc ol li{padding:5px 0}
+.sc .ft{display:flex;justify-content:space-between;align-items:center;padding:10px 16px 14px;font-size:12px;color:#C2B293}
+.sc .ft img{width:150px;height:auto}
+.sbtn{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.sbtn button{min-height:52px;border-radius:14px;border:1px solid var(--line);background:var(--card);font-weight:700;font-size:.9em}
+.sbtn .vb{background:#7360F2;border-color:#7360F2;color:#fff}
+</style>
+<div class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="shH">
+<div class="box">
+<div class="row"><h2 id="shH" class="serif" data-t="shareH">Today's brief</h2><button class="ibtn" id="shClose" aria-label="Close">✕</button></div>
+<div class="sc" aria-label="Preview of the image that will be shared">
+<div class="hd"><b>Parabaik Daily</b><span>9 Dec 2026 · Yangon</span></div>
+<div class="wxl"><strong data-calm>27°</strong><strong data-warn>26°</strong><span style="font-weight:600"><span data-calm data-t="pc">Partly cloudy</span><span data-warn data-t="hr">Heavy rain</span><br><small style="color:#C2B293;font-weight:400" data-t="hi31">High 31°</small></span></div>
+<p class="st" data-calm style="background:#17241D;color:#5CC4AA" data-t="clear">All clear in Yangon</p>
+<p class="st" data-warn style="background:#2E1510;color:#FF9C84" data-t="cyc">Cyclone watch · Bay of Bengal</p>
+<ol><li>UN officials urge Security Council action and ICC referral after Myanmar genocide ruling</li><li>Thailand traces Myanmar mine owners after river study flags 17 sites</li><li>Sri Lanka issues red alert as Bay of Bengal depression heads toward cyclone</li></ol>
+<div class="ft"><img src="img/divider-dark.webp" alt="" width="150" height="19"><span>parabaikdaily.com</span></div>
+</div>
+<div class="sbtn"><button class="vb soon" data-soon="Viber">Viber</button><button class="soon" data-soon="Telegram">Telegram</button><button class="soon" data-soon="Save" data-t="save">Save image</button></div>
+</div></div>
+<div class="toast" id="toast" role="status" hidden></div>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id),app=$('app');
+const MY={tagline:'မြန်မာ နံနက်ခင်း သတင်း',cyc:'ဆိုင်ကလုန်း စောင့်ကြည့်ရန် · ဘင်္ဂလားပင်လယ်အော်',cycSrc:'မိုးလေဝသ တရားဝင်သတိပေးချက် · မိနစ် ၄၀ က',details:'အသေးစိတ်',
+hello:'မင်္ဂလာပါ၊ ဗုဒ္ဓဟူးနေ့',date:'၉ ဒီဇင်ဘာ ၂၀၂၆',ygn:'ရန်ကုန်',text:'စာလုံး',wxLab:'ရာသီဥတု · ရန်ကုန်',pc:'တိမ်အနည်းငယ်',hr:'မိုးသည်းထန်',
+feels:'ခံစားရ ၂၉° · အမြင့်ဆုံး ၃၁° · မိုးရွာနိုင်ခြေ ၀%',feelsW:'ခံစားရ ၂၈° · မိုးရွာနိုင်ခြေ ၉၀% · လေ ၄၅ ကီလိုမီတာ/နာရီ',
+clear:'ရန်ကုန်တွင် သတိပေးချက် မရှိပါ',clearTxt:'မုန်တိုင်း၊ ရေကြီး၊ မီး၊ အပူလွန် သတိပေးချက် မရှိပါ။ လေထု - အသင့်အတင့်။',
+warn2:'ရန်ကုန်အတွက် သတိပေးချက် ၂ ခု',warnTxt:'ကြာသပတေးညမှစ၍ မိုးသည်းထန်မည်။ ကမ်းရိုးတန်းတွင် လေ ၆၀ ကီလိုမီတာ/နာရီအထိ တိုက်မည်။',
+fc:'၇ ရက် မိုးလေဝသ',listen:'နားထောင်ရန်',todo:'ယခု ဘာလုပ်ရမလဲ',fire191:'မီးသတ် ၁၉၁',wxSrc:'ရန်ကုန် လေဆိပ် စခန်း · မိနစ် ၇ က',
+across:'တစ်နိုင်ငံလုံး',eq:'ငလျင် · ၃.၀',eqTxt:'ပျဉ်းမနား တောင်ဘက် ၆ ကီလို · ၂ နာရီက',aware4:'သတိထားရန် · ဒေသ ၄ ခု',aware4Txt:'ကချင်၊ ရှမ်း၊ ဧရာဝတီ၊ ရန်ကုန်',
+flood:'ရေကြီးနိုင်ခြေ · ဧရာဝတီ',floodTxt:'မြေနိမ့်ပိုင်းမြို့များ၊ သောကြာနေ့မှစ၍',noEq:'ပြင်းထန်သော ငလျင် မရှိပါ',noEqTxt:'နောက်ဆုံး ၂၄ နာရီ၊ မြန်မာနှင့် အနီးတဝိုက်',allSafety:'ဘေးကင်းရေး အားလုံး ›',
+era:'မြန်မာသက္ကရာဇ် ၁၃၈၈ · နောက်ရုံးပိတ်ရက် - ခရစ္စမတ်၊ ဒီ ၂၅',usd:'အမေရိကန်ဒေါ်လာ (တရားဝင်)',cbm:'ဗဟိုဘဏ် · ယနေ့',gold:'ရွှေ ၁ ကျပ်သား',mkt:'ရန်ကုန်ဈေး · အပတ်စဉ်',allPrices:'ဈေးနှုန်းအားလုံး ›',
+mmNews:'မြန်မာ သတင်း',tagPol:'မြန်မာ · နိုင်ငံရေး',h14:'၁၄ နာရီက',h10:'၁၀ နာရီက',h9:'၉ နာရီက',h8:'၈ နာရီက',out9:'သတင်းဌာန ၉ ခု ဖော်ပြ',out3:'သတင်းဌာန ၃ ခု ဖော်ပြ',allNews:'သတင်းအားလုံး ›',
+shareT:'ယနေ့ အကျဉ်းချုပ် ပို့ရန်',shareD:'ရာသီဥတု၊ သတိပေးချက်နှင့် သတင်းထိပ်တန်းများ ပုံတစ်ပုံတည်း - မိသားစုဂရုများအတွက်',shareB:'မျှဝေရန်',
+news:'သတင်း',newsSub:'သတင်းရင်းမြစ် ၄၀ ကျော်မှ အချင်းချင်း တိုက်စစ်ထားသည်',cAll:'အားလုံး',cMm:'မြန်မာ',cRg:'ဒေသတွင်း',cWd:'ကမ္ဘာ',cBz:'စီးပွားရေး',cSp:'အားကစား',cTc:'နည်းပညာ',
+tagEnv:'မြန်မာ · ပတ်ဝန်းကျင်',tagRgW:'ဒေသတွင်း · ရာသီဥတု',empty:'ဤကဏ္ဍတွင် ယနေ့မနက် သတင်းမရှိသေးပါ',trust:'သတင်းတိုင်းတွင် ရင်းမြစ်ကို ဖော်ပြထားသည်။ နှိပ်ပြီး မူရင်းဝက်ဘ်ဆိုက်တွင် အပြည့်ဖတ်ပါ။',
+safety:'ဘေးကင်းရေး',safetySub:'တရားဝင် သတိပေးချက်များနှင့် တိုက်ရိုက် အန္တရာယ်အချက်အလက်',noDanger:'ရန်ကုန်အတွက် အန္တရာယ်သတိပေးချက် မရှိပါ',noDangerTxt:'ဒေသ ၄ ခု "သတိထားရန်" အဆင့်တွင်ရှိ။ မိနစ် ၇ က စစ်ဆေးခဲ့သည်။',
+cycSum:'ဆိုင်ကလုန်း စောင့်ကြည့်ရန် · ရန်ကုန် သတိပေးချက် ၂ ခု',cycSumTxt:'ကြာသပတေးညမှစ၍ မိုးသည်းထန်၊ ကမ်းရိုးတန်းတွင် လေပြင်း။ မိုးလေဝသ၊ မိနစ် ၄၀ က။',
+byRegion:'ဒေသအလိုက်',rKa:'ကချင် · သတိထားရန်',rSh:'ရှမ်း · သတိထားရန်',rAy:'ဧရာဝတီ · သတိထားရန်',rYg:'ရန်ကုန် · သတိထားရန်',rYgW:'ရန်ကုန် · သတိပေးချက်',rAyW:'ဧရာဝတီ · သတိပေးချက်',rBg:'ပဲခူး · သတိထားရန်',rMo:'မွန် · သတိထားရန်',
+map14:'အန္တရာယ်မြေပုံ၊ ဒေသ ၁၄ ခုလုံး ›',live:'တိုက်ရိုက် အန္တရာယ်များ',eqs:'ငလျင်များ',eqsTxt:'နောက်ဆုံး ၃.၀၊ ပျဉ်းမနား တောင်ဘက် ၆ ကီလို · ၂ နာရီက · ရင်းမြစ် ၆ ခု',hot:'မီးလောင်ကွက်များ',hotTxt:'ဂြိုဟ်တုမြေပုံ · NASA FIRMS',
+enso:'အယ်လ်နီညို · +၃.၅°C',ensoTxt:'အလွန်ပြင်း · ပိုပူပြီး ပိုခြောက်သွေ့မည့် လများ',emerg:'အရေးပေါ် ဖုန်းနံပါတ်များ',fire:'မီးသတ်',amb:'လူနာတင်ယာဉ်',pol:'ရဲ',whatIn:'ဘာလုပ်ရမလဲ',gEq:'ငလျင်',gFl:'ရေကြီး',gFi:'မီးလောင်',gCy:'ဆိုင်ကလုန်း',
+life:'နေ့စဉ်ဘဝ',lifeSub:'ပြက္ခဒိန်၊ ဈေးနှုန်းနှင့် နေ့စဉ် လေ့လာစရာ',calSub:'ဗုဒ္ဓဟူးနေ့ · မြန်မာသက္ကရာဇ် ၁၃၈၈ · ဥပုသ်နေ့',hX:'ခရစ္စမတ်နေ့',dX:'ဒီ ၂၅',hI:'လွတ်လပ်ရေးနေ့',dI:'ဇန် ၄',hU:'ပြည်ထောင်စုနေ့',dU:'ဖေ ၁၂',
+prices:'ဈေးနှုန်းများ',oct:'အောက်တိန်း ၉၂၊ ၁ လီတာ',dsl:'ဒီဇယ်၊ ၁ လီတာ',noUpd:'ဤအပတ် မပြင်ရသေးပါ',learn:'လေ့လာစရာ',sample:'နမူနာ အကြောင်းအရာ',wod:'ယနေ့ စကားလုံး',wodTxt:'ခက်ခဲမှုအပြီး အမြန်ပြန်လည်ကောင်းမွန်လာနိုင်သော ခွန်အား',
+otd:'ယနေ့ သမိုင်း · ဒီဇင်ဘာ ၉',otdTxt:'၁၉၆၁ - တန်ဂန်ညီကာ (ယနေ့ တန်ဇန်းနီးယား) ဗြိတိသျှထံမှ လွတ်လပ်ရေးရခဲ့သည်။',bday:'သင့် မြန်မာ မွေးနေ့',bdayTxt:'မွေးနေ့နံနှင့် ဂြိုဟ်ကို ရှာပါ',
+alerts:'ဖုန်း သတိပေးချက်',alertsSub:'ဝက်ဘ်ဆိုက် ပိတ်ထားလည်း သတိပေးချက်ရမည်။ တစ်ကြိမ်သာ သတ်မှတ်ရန်။',s1:'သင့်မြို့',mdy:'မန္တလေး',npt:'နေပြည်တော်',mlm:'မော်လမြိုင်',other:'အခြားမြို့…',
+s2:'ဘာတွေ သတိပေးရမလဲ',tEq:'ငလျင်များ',tEqS:'အနီးတဝိုက် ၄.၅ နှင့်အထက်',tSt:'မုန်တိုင်းနှင့် ရေကြီးခြင်း',tStS:'သင့်မြို့အတွက် မိုးလေဝသ တရားဝင်သတိပေးချက်',tHe:'အပူလွန်ကဲခြင်း',tHeS:'၄၀°C ကျော်သည့်အခါ',
+tFi:'မီးလောင်ကွက်များ',tFiS:'သင့်မြို့အနီး ဂြိုဟ်တုမှ တွေ့ရသော မီးအသစ်',tNw:'မြန်မာ အရေးကြီးသတင်း',tNwS:'တစ်ရက် အများဆုံး ၂ ကြိမ်',s3:'ညဘက် အသံတိတ်',qh:'ည ၁၀ နာရီမှ မနက် ၆ နာရီ',qhS:'အန္တရာယ်သတိပေးချက်များ ဆက်ရောက်မည်',
+turnOn:'သတိပေးချက် ဖွင့်ရန်',ios:'iPhone တွင် - Share ကိုနှိပ်ပြီး "Add to Home Screen" အရင်လုပ်ပါ။ Home Screen အိုင်ကွန်မှ သတိပေးချက်ရမည်။',
+support:'Parabaik ကို ကူညီရန် (KPay)',about:'အကြောင်းနှင့် ရင်းမြစ်များ',privacy:'ကိုယ်ရေးလုံခြုံမှု',tToday:'ယနေ့',tNews:'သတင်း',tSafety:'ဘေးကင်း',tLife:'နေ့စဉ်',tAlerts:'သတိပေး',
+shareH:'ယနေ့ အကျဉ်းချုပ်',hi31:'အမြင့်ဆုံး ၃၁°',save:'ပုံ သိမ်းရန်'};
+const EN={};document.querySelectorAll('[data-t]').forEach(e=>{if(!(e.dataset.t in EN))EN[e.dataset.t]=e.textContent});
+let my=false;
+const setLang=v=>{my=v;app.classList.toggle('my',my);document.documentElement.lang=my?'my':'en';
+  document.querySelectorAll('[data-t]').forEach(e=>{const k=e.dataset.t;e.textContent=(my&&MY[k])||EN[k]});
+  document.querySelectorAll('[data-my-only]').forEach(e=>e.hidden=!my);
+  $('langLabel').textContent=my?'English':'မြန်မာ';$('langLabel').className=my?'':'mm';
+  try{localStorage.setItem('pd-lang',my?'my':'en')}catch(e){}};
+$('langBtn').addEventListener('click',()=>setLang(!my));
+try{if(localStorage.getItem('pd-lang')==='my')setLang(true)}catch(e){}
+const sizes=[15,17,19,21];let step=1;
+const setSize=()=>document.documentElement.style.setProperty('--fs',sizes[step]+'px');
+$('smaller').addEventListener('click',()=>{step=Math.max(0,step-1);setSize()});
+$('bigger').addEventListener('click',()=>{step=Math.min(sizes.length-1,step+1);setSize()});
+const setDay=warn=>{app.classList.toggle('warn',warn);$('calmBtn').setAttribute('aria-pressed',!warn);$('warnBtn').setAttribute('aria-pressed',warn)};
+$('calmBtn').addEventListener('click',()=>setDay(false));
+$('warnBtn').addEventListener('click',()=>setDay(true));
+const views=['today','news','safety','life','alerts'];
+const show=v=>{if(!views.includes(v))v='today';
+  document.querySelectorAll('.view').forEach(m=>m.classList.toggle('on',m.id==='v-'+v));
+  document.querySelectorAll('.tabs a[data-v]').forEach(a=>{if(a.dataset.v===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+  window.scrollTo({top:0})};
+window.addEventListener('hashchange',()=>show(location.hash.slice(1)));
+show(location.hash.slice(1));
+document.querySelectorAll('#chips button').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('#chips button').forEach(x=>x.setAttribute('aria-pressed',x===b));
+  let n=0;document.querySelectorAll('#stories [data-k]').forEach(s=>{const on=b.dataset.c==='all'||s.dataset.k===b.dataset.c;s.hidden=!on;if(on)n++});
+  $('empty').hidden=n>0}));
+document.querySelectorAll('#towns button:not(.soon)').forEach(b=>b.addEventListener('click',()=>document.querySelectorAll('#towns button').forEach(x=>x.setAttribute('aria-pressed',x===b))));
+const sheet=$('sheet');let opener=null;
+const openSheet=()=>{opener=document.activeElement;sheet.hidden=false;$('shClose').focus()};
+const closeSheet=()=>{sheet.hidden=true;opener&&opener.focus()};
+$('shareBtn').addEventListener('click',openSheet);$('shClose').addEventListener('click',closeSheet);
+sheet.addEventListener('click',e=>{if(e.target===sheet)closeSheet()});
+sheet.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+let tt;const toast=msg=>{const t=$('toast');t.textContent=msg;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,2400)};
+document.querySelectorAll('.soon').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();
+  const s=a.dataset.soon;toast(s==='Viber'||s==='Telegram'?'Full build: makes the picture and opens '+s:s==='Save'?'Full build: saves the picture to your phone':(my?'အပြည့်အစုံ ဗားရှင်းတွင် အလုပ်လုပ်မည်':'Works in the full build'))}));
+document.querySelectorAll('a[href^="tel:"]').forEach(a=>a.addEventListener('click',()=>toast((my?'ဖုန်းခေါ်မည် ':'Calls ')+a.getAttribute('href').slice(4))));
+const th=document.documentElement.dataset.theme;
+if(th)document.querySelectorAll('picture source').forEach(s=>s.media=th==='light'?'all':'not all');
+}
+</script>
+</body>
+</html>
