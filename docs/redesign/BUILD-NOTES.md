@@ -1,0 +1,96 @@
+# Parabaik Daily redesign: build notes
+
+Branch: `redesign`. Built in one cloud session, Roadmap T0 to T14, 10 Dec 2026.
+These notes say how the old site maps into the new one, what was reused, what was decided and why,
+and what could not be done here. Newest decisions are added at the end of each section.
+
+## 1. How the old views map into the 5 tabs
+
+The old site had 13 views inside one page (`#v-home`, `#v-weather`, … `#v-admin`) plus a news view with
+topic hashes (`#all #myanmar #world …`). The new shell has 5 tabs. Every old hash still opens; the tab it
+belongs to is highlighted and the old full view opens **inside** that tab with a "‹ back to tab" link.
+
+| Old hash | Opens | What shows |
+|---|---|---|
+| `#home` | Today | New Today summary (same as `#today`) |
+| `#all #myanmar #burmese #world #politics #business #stocks #sports #tech` | News | News tab with the matching chip pressed |
+| `#saved` | News | News tab, "Saved" chip pressed (saved stories list, `pd-saved`) |
+| `#weather` | Safety | Old full weather view (hourly chart, 7 days, station map) under a "‹ Safety" link |
+| `#quakes` | Safety | Old earthquake view (map, list, weekly counts) inside Safety |
+| `#enso` | Safety | Old El Niño view inside Safety |
+| `#safety` | Safety | New Safety tab. The old danger map, fire hotspots, air and river cards stay at the bottom of it |
+| `#calendar` | Life | Old full calendar (month grid, holidays, astrology) inside Life |
+| `#prices` | Life | Old full prices view (gold, CBM rates, fuel, price news) inside Life |
+| `#learn` | Life | Old Learn view (three words, quote, history, birthday tool) inside Life |
+| `#admin` | Life (not in the tab bar) | Old owner page, unchanged: price entry + paste-and-fill parser |
+| `#reminders` | Alerts | New 3-step Alerts screen; the old "My reminders" notes list is kept under it |
+| `#about #privacy` | No tab active | Old About and Privacy views, reached from the footer |
+| `#today #news #life #alerts` | New | New tab hashes |
+
+The SEO pages made by `scripts/pages.py` (`/weather/`, `/earthquakes/`, `/my/…`) set `<meta name="pd-view">`
+and `boot.js` turns that into a hash, so they keep working through the same table.
+
+## 2. Existing code that is reused (not rewritten)
+
+All of these live inside the `app.js` closure and keep their names, endpoints and storage keys.
+
+| Feature | Functions reused | Storage / endpoint |
+|---|---|---|
+| Push alerts | `pushSub`, `enablePush`, `disablePush`, `savePrefs`, `getPrefs`, `pushState`, `testPush`, `post` | `pd-push`, `pd-prefs`; Worker `/subscribe`, `/unsubscribe`, `/prefs`, `/test`; VAPID public key `PUSH_KEY` unchanged |
+| Saved stories | `PX.savedList`, `PX.isSaved`, `PX.toggleSave`, `PX.storyMenu` (ux.js) | `pd-saved` |
+| Prices + admin | `loadPrices`, `ks`, `renderPrices`, `renderAdmin`, `parseFuel` | `data/prices.json`, Worker `/prices` |
+| Theme | boot.js theme pick, `PD_THEME` toggle | `pd-theme` (JSON string) |
+| Calendar | `md`, `mmLine`, `dayInfo`, `nextHoliday`, `renderDay`, `hmm` | `data/holidays.json`, `lib/ceMmDateTime.js` |
+| Weather + hazards | `loadWx`, `wxAlerts`, `code`, `fireLevel`, `applyObs`, `loadDmh`, `dmhActive`, `loadRisk`, `pullQuakes`, `qAgo`, `loadAir`, `ENSO` | `pd-city`, `pd-town`, `pd-wx`; data files from the workflow |
+| Text size | `size()` | `pd-size` (same key; values now −1…2, old 0…2 mean the same thing) |
+| Language | `window.PD_LANG`, `setLang` (i18n.js) | `pd-lang` (JSON `"mm"`/`"en"`, as before) |
+| Reminders | `renderNotes`, `drawNotes`, `syncReminder` | `pd-notes` |
+| Emergency steps | `DO`, `emergencySteps` | kept in the page so it works offline |
+
+## 3. Decisions
+
+- **No sample data in the repo, no network here.** The cloud sandbox blocks every feed host (Google News,
+  Open-Meteo, USGS, the Worker, parabaikdaily.com). To see the screens with realistic content I wrote
+  `scripts/dev_sample_data.py`, which writes the same JSON files the workflow makes (`live.json`, `weather.json`,
+  `dmh.json`, `risk.json`, `quakes.json`, `enso.json`, `prices.json`, `stations.json`, `hotspots.json`) from the
+  prototype's 9 Dec 2026 stories plus a few US local stories to prove the filter drops them. These generated
+  files are listed in `.gitignore`, so they are never committed. The workflow still makes the real ones.
+- **`?demo=warning`** (dev only): fakes one active official DMH warning (cyclone watch, Bay of Bengal,
+  40 min old), puts Yangon and Ayeyarwady on "warning", and turns Yangon's weather to heavy rain with strong
+  wind. Used to screenshot the warning strip, red status box, "What to do now" + "Fire 191" and the Safety
+  badge. It only changes data in memory on that page load; nothing is stored, and it does nothing without the
+  query string.
+- **Three status levels, not two.** The status box is green ("All clear in Yangon") only when nothing is
+  active; gold "Be aware" when there is a watch-level hazard (e.g. thunderstorms possible) or a region on
+  "be aware"; red "[n] warnings for [town]" for official DMH warnings < 24 h old or warning-level hazards.
+  Green only for all clear, red only for danger (UIUX rules).
+- **Alert types match what the Worker can send.** The Worker knows `quakes`, `weather`, `official`, `news`,
+  `minMag` (4 or 5), `quiet` and `cities`. The prototype's "Fire hotspots" switch has no Worker support, so it
+  is not shown (a switch that does nothing would be a dark pattern). Changing the Worker is out of scope.
+  "Storms and floods" = `official` (DMH warnings); "Heavy rain, wind and heat" = `weather`.
+- **Town for alerts** sets `prefs.cities` (as before). "All of Myanmar" = empty list (the Worker's existing meaning).
+- **Language switch is instant** (no reload) and still writes `pd-lang` as before. On parabaikdaily.com it also
+  moves the address between `/` and `/my/` with `history.replaceState`, so the Burmese SEO pages stay consistent.
+- **Old styles for the full detail views are kept**, with old colour variables pointed at the new tokens, so
+  the weather, quake, calendar, prices and admin pages pick up the new colours without a rewrite.
+
+## 4. Risks
+
+1. `app.js` is one 145 KB closure; the new screens are added inside it to reach the live data. A syntax error
+   stops the whole page, so every task is checked for console errors in Playwright.
+2. Service worker: only the cache name and the shell list change (T13). Push and notification handlers are
+   byte-for-byte the same, checked with a diff.
+3. Burmese strings are a first draft (prototype `MY` object plus new ones). Thiha must proofread
+   `docs/redesign/burmese-strings.md`.
+4. Real-device checks (Android Chrome push, Viber share, iPhone home-screen icon) cannot run in this sandbox.
+   They are marked ⚠️ in the final report.
+
+## 5. Could not do here (and why)
+
+- Live feeds: the sandbox has no access to news or weather hosts (proxy refuses them). Filter tested on sample data.
+- Real push delivery and Viber share need a real phone.
+
+## 6. Task log
+
+(Added per task below.)
+- **T0 Setup** ✅ `img/` has 58 WebP files (prototype set + weather, red safety and UI badges from the kit; `news-dark/light` renamed `news-fallback-dark/light` as UIUX §6 says). Workflow `cp` line now ends `… lib fonts img _site/` (docs/ still not published). Old site loads with 0 console errors with sample data (`checks/T0-old-site-*.png`). External hosts are blocked in the sandbox; the check script aborts those requests and counts them separately.

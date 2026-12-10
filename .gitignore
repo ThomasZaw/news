@@ -1,2 +1,16 @@
 __pycache__/
 *.pyc
+# Made by the workflow (or scripts/dev_sample_data.py for local preview). Never commit.
+data/live.json
+data/weather.json
+data/stations.json
+data/quakes.json
+data/quakes_extra.json
+data/enso.json
+data/dmh.json
+data/risk.json
+data/prices.json
+data/hotspots.json
+data/markets.json
+data/gpm.json
+data/version.json
